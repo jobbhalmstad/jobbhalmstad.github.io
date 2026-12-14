@@ -166,7 +166,7 @@ const FLIKAR = [
   {id:'jobb',   namn:'Kan sökas',      f: j => bra(j) && !dolt[j.id] && !sokt[j.id]},
   {id:'sommar', namn:'Sommar/vikariat',f: j => bra(j) && j.sommar && !dolt[j.id] && !sokt[j.id]},
   {id:'sokt',   namn:'Har sökt',       f: j => !!sokt[j.id]},
-  {id:'bort',   namn:'Bortsorterade',  f: j => j.hog === 'bort' || j.hog === 'svarare'},
+  {id:'bort',   namn:'Inte behörig',   f: j => j.hog === 'bort' || j.hog === 'svarare'},
   {id:'korkort', namn:'Körkort',        f: j => !!j.utan_korkort && !sokt[j.id] && !dolt[j.id]},
   {id:'bemanning', namn:'Bemanning',     f: j => bra(j) && !!j.bemanning && !sokt[j.id] && !dolt[j.id]},
 ];
@@ -205,7 +205,7 @@ function kort(j){
   if (j.hog==='nastan') et.push('<span class="e na">Nästan</span>');
   if (j.hog==='bort' && flik==='korkort' && j.utan_korkort)
     et.push(`<span class="e kk">Saknar bara ${j.utan_korkort==='B' ? 'B-körkort' : esc(j.korkortsklass)+'-körkort'}</span>`);
-  else if (j.hog==='bort') et.push('<span class="e br">Bortsorterad</span>');
+  else if (j.hog==='bort') et.push('<span class="e br">Inte behörig</span>');
   if (j.sommar) et.push('<span class="e so">Sommar/vikariat</span>');
   if (j.bemanning) et.push(`<span class="e bm">Bemanning: ${esc(j.bemanning)}</span>`);
   if (KALLOR.length > 1) et.push(`<span class="e ${j.kalla==='Kommunen'?'ko':''}">${esc(j.kalla||'Platsbanken')}</span>`);
@@ -237,7 +237,7 @@ function kort(j){
       <div class="sammanfattning">${sammanf}</div>
     </button>
     <div class="detaljer">
-    ${lista('Varför bortsorterad', hinder, 'hi')}
+    ${lista('Varför inte behörig', hinder, 'hi')}
     ${lista('Det du kanske saknar', j.mjuka, 'mj')}
     ${lista('Krav enligt annonsen', krav.slice(0,5))}
     ${krav.length>5 ? `<details><summary>${krav.length-5} krav till</summary><ul>${krav.slice(5).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}

@@ -53,6 +53,9 @@ RUBRIK_BORT = re.compile(
     re.I,
 )
 
+# Kockjobb sorteras bort med eget skäl (köksbiträde påverkas inte)
+KOCK = re.compile(r"kock(ar|en)?\b", re.I)
+
 # ---------------------------------------------------------------- mönster ---
 # Hårda hinder: saknas helt och går inte att "lära sig på jobbet".
 HINDER = [
@@ -355,6 +358,8 @@ def analysera(a: dict) -> dict:
     yrke = (a.get("occupation") or {}).get("label") or ""
     if m := (RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(yrke)):
         lagg_hinder("Yrke som kräver utbildning", f"{rubrik} ({yrke})")
+    if KOCK.search(rubrik) or KOCK.search(yrke):
+        lagg_hinder("Kockjobb", "Kräver kockutbildning eller erfarenhet som kock")
 
     def hog_av(hinder_kvar: dict) -> str:
         if hinder_kvar:
