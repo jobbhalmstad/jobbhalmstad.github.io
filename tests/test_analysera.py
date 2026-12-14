@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Testsvit för kravfiltret i jobbsok.py — funktionen analysera(a).
 
 Inga näverkanrop: analysera() är ren textbehandling.
@@ -160,7 +160,11 @@ def test_truckkort_som_krav_bort():
 
 
 def test_vi_utbildar_dig_ar_inte_bort():
-    res = jobbsok.analysera(annons("Lagerarbetare", "Vi utbildar dig i truckkörning."))
+    # Innehåller medvetet ordet "Truckkort" (som ANNARS gå av med "bort")
+    # så att testet verkligen bevisar att EJ_KRAV-filtret ("inget krav",
+    # "vi utbildar") underkänner triggern.
+    res = jobbsok.analysera(annons("Lagerarbetare",
+                                   "Truckkort är inget krav – vi utbildar dig."))
     assert res["hog"] != "bort"
     assert "Certifikat/yrkesbevis" not in res["hinder"]
 
@@ -172,6 +176,15 @@ def test_must_have_education_strukturerat_bort():
                                    must_have={"education": [{"label": "Gymnasieexamen"}]}))
     assert res["hog"] == "bort"
     assert "Högskola/eftergymnasial utbildning" in res["hinder"]
+
+
+@pytest.mark.xfail(reason="Kategoriseringsfel i jobbsok.py: must_have-utbildning "
+    "hamnar alltid under 'Högskola/eftergymnasial utbildning' oavsett label, "
+    "även när det är 'Gymnasieexamen'.")
+def test_must_have_gymnasieexamen_far_egen_kategori():
+    res = jobbsok.analysera(annons("Lagerarbetare", "Stort team, roliga kollegor.",
+                                   must_have={"education": [{"label": "Gymnasieexamen"}]}))
+    assert "Gymnasieexamen" in res["hinder"]
 
 
 def test_meritrubrik_med_erfarenhet_ar_passar():
