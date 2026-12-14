@@ -151,6 +151,20 @@ def html_till_text(s: str) -> str:
     return re.sub(r"\n\s*\n+", "\n", s).strip()
 
 
+def annonstext(sida: str) -> str:
+    """Texten i Varbi-sidans <div class="job-desc">, läst genom att följa
+    div-nästlingen (sidtyperna slutar blocket på olika sätt)."""
+    start = re.search(r'<div class="job-desc[^"]*">', sida)
+    if not start:
+        return ""
+    djup, pos = 1, start.end()
+    for m in re.finditer(r"<div\b|</div>", sida[pos:]):
+        djup += 1 if m.group(0) == "<div" else -1
+        if djup == 0:
+            return html_till_text(sida[pos:pos + m.start()])
+    return html_till_text(sida[pos:pos + 20000])
+
+
 def hamta_kommunen(redan: set[str]) -> list[dict]:
     """Kommunens Varbi-annonser som inte redan finns i Platsbanken, omgjorda
     till samma form som JobTech-annonserna så att samma kravfilter används."""
@@ -172,9 +186,7 @@ def hamta_kommunen(redan: set[str]) -> list[dict]:
             continue
         time.sleep(1)
         sida = requests.get(url, headers=UA, timeout=30).text
-        desc = re.search(r'<div class="job-desc[^"]*">(.*?)(?:<div class="subcompany-footer|<table[^>]*quick-info)',
-                         sida, re.S)
-        text = html_till_text(desc.group(1) if desc else "")
+        text = annonstext(sida)
         ansok = re.search(rf'href="({re.escape(VARBI)}/se/apply/[^"]+)"', sida)
         ut.append({
             "id": f"varbi-{jid}",
@@ -192,11 +204,12 @@ def hamta_kommunen(redan: set[str]) -> list[dict]:
         url, jid, titel = m.group(1), m.group(2), html.unescape(m.group(3).strip())
         if jid in redan:
             continue
+        time.sleep(1)
         ut.append({
             "id": f"varbi-spont-{jid}",
             "_kalla": "Kommunen",
             "headline": titel,
-            "description": {"text": ""},
+            "description": {"text": annonstext(requests.get(url, headers=UA, timeout=30).text)},
             "employer": {"name": "Halmstads kommun"},
             "workplace_address": {"municipality": "Halmstad"},
             "webpage_url": url,
