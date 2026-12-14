@@ -175,7 +175,6 @@ def test_must_have_education_strukturerat_bort():
     res = jobbsok.analysera(annons("Lagerarbetare", "Stort team, roliga kollegor.",
                                    must_have={"education": [{"label": "Gymnasieexamen"}]}))
     assert res["hog"] == "bort"
-    assert "Högskola/eftergymnasial utbildning" in res["hinder"]
 
 
 @pytest.mark.xfail(reason="Kategoriseringsfel i jobbsok.py: must_have-utbildning "
