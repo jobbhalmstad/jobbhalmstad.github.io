@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jobb {{ORTER}}</title>
+<meta name="theme-color" content="#1f6b47">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jobb">
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --bg:#f5f3ee; --kort:#fff; --txt:#1d2125; --mutad:#626a73; --linje:#e2ded5;
+  --gron:#1f6b47; --gronljus:#e4f1ea; --gul:#8d6300; --gulljus:#fbf1d9;
+  --rod:#a2342e; --rodljus:#f8e4e2; --bla:#1f5596; --blaljus:#e3ecf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);
+  -webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:760px;margin:0 auto;padding:0 14px 60px}
+.topp{padding:calc(18px + env(safe-area-inset-top)) 0 6px}
+.topp h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
+.topp p{margin:2px 0 0;color:var(--mutad);font-size:.88rem}
+.varning{background:var(--gulljus);border:1px solid #ecd28f;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:.9rem}
+
+nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin:0 -14px;padding-left:14px;padding-right:14px;
+  border-bottom:1px solid var(--linje)}
+.flikar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.flikar::-webkit-scrollbar{display:none}
+.flikar button{flex:none;border:1px solid var(--linje);background:#fff;color:var(--txt);border-radius:999px;
+  padding:7px 14px;font:inherit;font-size:.92rem;cursor:pointer;white-space:nowrap}
+.flikar button.på{background:var(--txt);border-color:var(--txt);color:#fff}
+.flikar .n{display:inline-block;min-width:1.4em;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--linje);
+  font-size:.78rem;text-align:center}
+.flikar button.på .n{background:rgba(255,255,255,.22)}
+.flikar button.nya .n.har{background:var(--bla);color:#fff}
+.sok{display:block;width:100%;margin-top:8px;border:1px solid var(--linje);border-radius:10px;padding:9px 12px;font:inherit;background:#fff}
+
+.info{color:var(--mutad);font-size:.9rem;margin:14px 2px 4px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.info button{border:1px solid var(--linje);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:.88rem;cursor:pointer}
+.tom{text-align:center;color:var(--mutad);padding:40px 10px}
+
+.kort{background:var(--kort);border:1px solid var(--linje);border-radius:12px;padding:14px 16px 12px;margin:12px 0;
+  border-left:5px solid var(--gron)}
+.kort.nastan{border-left-color:#d4a73a}.kort.svarare{border-left-color:#c9a25a}.kort.bort{border-left-color:var(--rod)}
+.kort.sokt{opacity:.8}
+.kort h3{margin:0;font-size:1.06rem;line-height:1.3}
+.meta{color:var(--mutad);font-size:.88rem;margin:3px 0 6px}
+.etiketter{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.e{font-size:.74rem;border-radius:4px;padding:1px 7px;background:#f0ede6;color:var(--mutad)}
+.e.ny{background:var(--bla);color:#fff}.e.so{background:var(--gulljus);color:#6b4b00}
+.e.ok{background:var(--gronljus);color:var(--gron)}.e.na{background:var(--gulljus);color:var(--gul)}
+.e.br{background:var(--rodljus);color:var(--rod)}.e.st{background:var(--gron);color:#fff}
+.sek h4{margin:10px 0 2px;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mutad)}
+.sek ul{margin:0;padding-left:18px}.sek li{margin:2px 0;font-size:.95rem}
+.sek.mj h4{color:var(--gul)}.sek.hi h4{color:var(--rod)}
+.inga{color:var(--gron);font-size:.95rem;margin:8px 0 0}
+details{margin-top:6px}
+details summary{cursor:pointer;color:var(--mutad);font-size:.85rem}
+details li{color:var(--mutad)}
+.ansinfo{font-size:.86rem;color:var(--mutad);margin:8px 0 0}
+
+.knappar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.knappar a,.knappar button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;
+  border-radius:9px;font:inherit;font-size:.92rem;text-decoration:none;cursor:pointer;border:1px solid var(--linje);
+  background:#fff;color:var(--txt)}
+.knappar .ansok{background:var(--gron);border-color:var(--gron);color:#fff;font-weight:600;flex:1 1 140px}
+.knappar .ring{color:var(--bla)}
+.knappar .sokt-knapp.på{background:var(--gronljus);border-color:#9fcdb4;color:var(--gron)}
+.knappar .liten{color:var(--mutad)}
+.sista.snart{color:var(--rod);font-weight:600}
+.dold-rad{text-align:center;margin:18px 0}
+.dold-rad button{border:none;background:none;color:var(--mutad);text-decoration:underline;font:inherit;font-size:.88rem;cursor:pointer}
+footer{color:var(--mutad);font-size:.8rem;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+  <div class="topp">
+    <h1>Jobb i {{ORTER}}</h1>
+    <p id="uppd"></p>
+  </div>
+  <div id="varning"></div>
+  <nav>
+    <div class="flikar" id="flikar"></div>
+    <input class="sok" id="sok" type="search" placeholder="Sök: lager, café, städ, butik…" autocomplete="off">
+  </nav>
+  <div id="info" class="info"></div>
+  <div id="lista"></div>
+  <footer>Annonser från Platsbanken (Arbetsförmedlingen), uppdateras varje natt.
+    Kraven läses ut automatiskt – läs alltid hela annonsen innan du söker.
+    Det du markerat sparas bara i den här telefonen.</footer>
+</main>
+
+<script>
+const D = /*DATA*/null;
+const NU = Date.now();
+const DAG = 864e5;
+
+// ---- minne i telefonen -------------------------------------------------
+const lagra = {
+  las(k, std){ try{ return JSON.parse(localStorage.getItem('jh_'+k)) ?? std }catch{ return std } },
+  skriv(k, v){ try{ localStorage.setItem('jh_'+k, JSON.stringify(v)) }catch{} }
+};
+let forst = lagra.las('forst', null);      // id -> när annonsen syntes första gången
+let kvitt = lagra.las('kvitt', 0);         // allt äldre än detta räknas som sett
+const sokt  = lagra.las('sokt', {});       // id -> datum
+const dolt  = lagra.las('dolt', {});       // id -> 1
+
+const forstaBesok = forst === null;
+forst = forst || {};
+const finns = new Set(D.jobb.map(j => j.id));
+for (const j of D.jobb) if (!(j.id in forst)) forst[j.id] = NU;
+for (const id of Object.keys(forst)) if (!finns.has(id)) delete forst[id];
+if (forstaBesok) kvitt = NU;               // första gången: inget är "nytt", allt är bara jobb
+lagra.skriv('forst', forst); lagra.skriv('kvitt', kvitt);
+
+// ---- urval -------------------------------------------------------------
+const bra = j => j.hog === 'passar' || j.hog === 'nastan';
+const arNy = j => bra(j) && !sokt[j.id] && !dolt[j.id] && forst[j.id] > kvitt;
+const FLIKAR = [
+  {id:'nya',    namn:'Nya',            f: arNy},
+  {id:'jobb',   namn:'Kan sökas',      f: j => bra(j) && !dolt[j.id] && !sokt[j.id]},
+  {id:'sommar', namn:'Sommar/vikariat',f: j => bra(j) && j.sommar && !dolt[j.id] && !sokt[j.id]},
+  {id:'sokt',   namn:'Har sökt',       f: j => !!sokt[j.id]},
+  {id:'bort',   namn:'Bortsorterade',  f: j => j.hog === 'bort' || j.hog === 'svarare'},
+];
+let flik = D.jobb.some(arNy) ? 'nya' : 'jobb';
+let visaDolda = false;
+
+// ---- hjälpare ----------------------------------------------------------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dagarKvar(d){ if(!d) return null; return Math.ceil((new Date(d+'T23:59:59') - NU)/DAG); }
+function lista(rubrik, rader, klass=''){
+  if(!rader || !rader.length) return '';
+  return `<div class="sek ${klass}"><h4>${rubrik}</h4><ul>${rader.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`;
+}
+function ansokLank(j){
+  if (j.ansok_url) return {href:j.ansok_url, text:'Ansök'};
+  if (j.ansok_mail){
+    const amne = 'Ansökan: ' + j.rubrik + (j.referens ? ' (ref ' + j.referens + ')' : '');
+    return {href:'mailto:'+j.ansok_mail+'?subject='+encodeURIComponent(amne), text:'Ansök via mejl'};
+  }
+  return {href:j.url, text:'Ansök via Platsbanken'};
+}
+
+function kort(j){
+  const ny = arNy(j), dk = dagarKvar(j.sista);
+  const et = [];
+  if (sokt[j.id]) et.push(`<span class="e st">✓ Sökt ${esc(sokt[j.id])}</span>`);
+  if (ny) et.push('<span class="e ny">NY</span>');
+  if (j.hog==='passar') et.push('<span class="e ok">Passar</span>');
+  if (j.hog==='nastan') et.push('<span class="e na">Nästan</span>');
+  if (j.hog==='bort') et.push('<span class="e br">Bortsorterad</span>');
+  if (j.sommar) et.push('<span class="e so">Sommar/vikariat</span>');
+  if (j.omfattning) et.push(`<span class="e">${esc(j.omfattning)}</span>`);
+  if (j.varaktighet) et.push(`<span class="e">${esc(j.varaktighet)}</span>`);
+
+  const sista = j.sista
+    ? `<span class="sista ${dk!==null && dk<=3 ? 'snart':''}">sista ansökan ${esc(j.sista)}${dk!==null && dk>=0 ? ` (${dk===0?'idag':dk+' dagar kvar'})`:''}</span>`
+    : 'ingen sista dag angiven';
+
+  const hinder = Object.entries(j.hinder||{}).map(([k,v]) => `${k}: ${v}`);
+  const a = ansokLank(j);
+  const ring = (j.kontakter||[]).map(k =>
+    `<a class="ring" href="tel:${esc(k.tel.replace(/[^\d+]/g,''))}">📞 ${esc(k.namn ? k.namn.split(' ')[0] : 'Ring')}</a>`).join('');
+  const krav = j.krav || [];
+  return `<article class="kort ${j.hog} ${sokt[j.id]?'sokt':''}">
+    <h3>${esc(j.rubrik)}</h3>
+    <div class="meta">${esc(j.arbetsgivare)}${j.ort?' · '+esc(j.ort):''} · ${sista}</div>
+    <div class="etiketter">${et.join('')}</div>
+    ${lista('Varför bortsorterad', hinder, 'hi')}
+    ${lista('Det du kanske saknar', j.mjuka, 'mj')}
+    ${lista('Krav enligt annonsen', krav.slice(0,5))}
+    ${krav.length>5 ? `<details><summary>${krav.length-5} krav till</summary><ul>${krav.slice(5).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
+    ${(j.merit||[]).length ? `<details><summary>Meriterande (inte krav)</summary><ul>${j.merit.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
+    ${!krav.length && !(j.mjuka||[]).length && !hinder.length ? '<p class="inga">Inga uttalade krav i annonsen.</p>':''}
+    ${j.ansok_info ? `<p class="ansinfo">${esc(j.ansok_info)}</p>`:''}
+    <div class="knappar">
+      <a class="ansok" href="${esc(a.href)}" target="_blank" rel="noopener">${a.text}</a>
+      ${ring}
+      <a class="liten" href="${esc(j.url)}" target="_blank" rel="noopener">Hela annonsen</a>
+      <button class="sokt-knapp ${sokt[j.id]?'på':''}" data-sokt="${esc(j.id)}">${sokt[j.id]?'✓ Sökt':'Har sökt'}</button>
+      ${j.hog!=='bort' ? `<button class="liten" data-dolj="${esc(j.id)}">${dolt[j.id]?'Visa igen':'Dölj'}</button>`:''}
+    </div>
+  </article>`;
+}
+
+// ---- rendering ---------------------------------------------------------
+const $ = id => document.getElementById(id);
+function rita(){
+  $('flikar').innerHTML = FLIKAR.map(f => {
+    const n = D.jobb.filter(f.f).length;
+    return `<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}">${f.namn}<span class="n ${n?'har':''}">${n}</span></button>`;
+  }).join('');
+
+  const q = $('sok').value.trim().toLowerCase();
+  const F = FLIKAR.find(f => f.id===flik);
+  let urval = D.jobb.filter(F.f);
+  let dolda = [];
+  if (flik==='jobb'){ dolda = D.jobb.filter(j => bra(j) && dolt[j.id] && !sokt[j.id]); if (visaDolda) urval = urval.concat(dolda); }
+  if (q) urval = urval.filter(j => (j.rubrik+' '+j.arbetsgivare+' '+j.yrke+' '+j.ort).toLowerCase().includes(q));
+  if (flik==='sokt') urval.sort((a,b) => (sokt[b.id]||'').localeCompare(sokt[a.id]||''));
+  if (flik==='nya') urval.sort((a,b) => forst[b.id]-forst[a.id]);
+
+  const texter = {
+    nya: urval.length ? `${urval.length} nya sedan du senast markerade som sett` : '',
+    jobb: `Jobb där du uppfyller kraven – eller nästan`,
+    sommar: `Sommarjobb och vikariat du kan söka`,
+    sokt: `Jobb du har markerat som sökta`,
+    bort: `Kräver körkort, gymnasieexamen, utbildning m.m. Kolla gärna om något blev fel.`,
+  };
+  $('info').innerHTML = `<span>${texter[flik]}</span>` +
+    (flik==='nya' && urval.length ? '<button id="kvittera">Markera alla som sedda</button>' : '');
+
+  $('lista').innerHTML = urval.length ? urval.map(kort).join('') :
+    `<div class="tom">${flik==='nya' ? 'Inga nya jobb sedan sist. Titta under <b>Kan sökas</b>.' : q ? 'Inget matchar sökningen.' : 'Här är det tomt just nu.'}</div>`;
+  if (flik==='jobb' && dolda.length)
+    $('lista').insertAdjacentHTML('beforeend', `<div class="dold-rad"><button id="dolda">${visaDolda?'Göm':'Visa'} ${dolda.length} dolda</button></div>`);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.flik){ flik = t.dataset.flik; window.scrollTo({top:0}); rita(); return; }
+  if (t.dataset.sokt){ const id=t.dataset.sokt;
+    if (sokt[id]) delete sokt[id]; else sokt[id] = new Date().toISOString().slice(0,10);
+    lagra.skriv('sokt', sokt); rita(); return; }
+  if (t.dataset.dolj){ const id=t.dataset.dolj;
+    if (dolt[id]) delete dolt[id]; else dolt[id]=1;
+    lagra.skriv('dolt', dolt); rita(); return; }
+  if (t.id==='kvittera'){ kvitt = Date.now(); lagra.skriv('kvitt', kvitt); flik='jobb'; rita(); return; }
+  if (t.id==='dolda'){ visaDolda = !visaDolda; rita(); }
+});
+$('sok').addEventListener('input', rita);
+
+// ---- rubrik + varning om gammal data -----------------------------------
+const upp = new Date(D.uppdaterad);
+const antalBra = D.jobb.filter(bra).length;
+$('uppd').textContent = `${antalBra} jobb du kan söka av ${D.jobb.length} annonser · uppdaterad ` +
+  upp.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+if (NU - upp > 2*DAG)
+  $('varning').innerHTML = `<div class="varning">Listan har inte uppdaterats sedan ${upp.toLocaleDateString('sv-SE')}. Säg till den som satt upp sidan.</div>`;
+rita();
+</script>
+</body>
+</html>

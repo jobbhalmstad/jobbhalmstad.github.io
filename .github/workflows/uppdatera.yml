@@ -1,0 +1,38 @@
+name: Uppdatera jobblistan
+
+on:
+  schedule:
+    - cron: "15 4 * * *"   # 05:15 svensk vintertid / 06:15 sommartid
+  workflow_dispatch:        # kan köras för hand under Actions-fliken
+  push:
+    branches: [main]
+    paths: ["jobbsok.py", "mall.html", "statiskt/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uppdatera
+  cancel-in-progress: false
+
+jobs:
+  uppdatera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python jobbsok.py --ut docs
+      # Committen varje natt håller också repot "aktivt", så att GitHub
+      # inte stänger av schemat efter 60 dagar.
+      - name: Spara och publicera
+        run: |
+          git config user.name "jobbsok-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet && echo "Inget nytt" && exit 0
+          git commit -m "Uppdaterad jobblista $(date -u +%Y-%m-%d)"
+          git push

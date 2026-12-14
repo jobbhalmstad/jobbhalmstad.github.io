@@ -1,0 +1,307 @@
+"""Jobbsök Halmstad — hittar jobb (och sommarjobb) som går att söka UTAN
+gymnasieexamen, körkort eller annan formell merit.
+
+Hämtar annonser från Arbetsförmedlingens öppna JobSearch-API (samma data som
+Platsbanken, ingen nyckel behövs), läser igenom kraven i varje annons och
+sorterar dem i tre högar:
+
+  PASSAR  – inga krav hittades som personen saknar
+  NÄSTAN  – 1–2 "mjuka" glapp (t.ex. "erfarenhet av kundservice")
+  BORT    – hårda hinder: körkort, gymnasieexamen, högskola, legitimation,
+            certifikat, flera års erfarenhet ...
+
+Resultatet blir en mobilsida (docs/index.html, byggd från mall.html) där
+kraven står rakt upp och ner under varje annons, med Ansök-knapp. GitHub
+Actions kör skriptet varje natt och GitHub Pages visar docs/. Vad personen
+har sett/sökt sparas bara i telefonens webbläsare.
+
+Kör:  python jobbsok.py              (Halmstad)
+      python jobbsok.py --grannar    (+ Laholm, Falkenberg, Hylte)
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+import requests
+
+API = "https://jobsearch.api.jobtechdev.se/search"
+HAR = Path(__file__).resolve().parent
+
+# Kommunkoder (JobTech-taxonomin)
+KOMMUNER = {"Halmstad": "kUQB_KdK_kAh"}
+GRANNAR = {"Laholm": "c1iL_rqh_Zja", "Falkenberg": "qaJg_wMR_C8T", "Hylte": "3XMe_nGt_RcU"}
+
+# Ord i rubriken som nästan alltid betyder utbildningskrav — sparar tid.
+RUBRIK_BORT = re.compile(
+    r"läkare|sjuksköterska|lärare|förskollärare|ingenjör|engineer|researcher|"
+    r"postdoc|doktorand|professor|adjunkt|lektor|psykolog|tandläkare|"
+    r"barnmorska|fysioterapeut|arbetsterapeut|socionom|jurist|advokat|"
+    r"controller|ekonomichef|specialist|chef\b|chef till|enhetschef|"
+    r"platschef|projektledare|arkitekt|utvecklare|developer|apotekare|"
+    r"ortoptist|undersköterska|kurator|specialpedagog|speciallärare|"
+    r"tandsköterska|medicinsk sekreterare|läkarsekreterare|vårdadministratör|"
+    r"manager|tech lead|\bCTO\b|teknologichef|rådgivare|tekniker|"
+    r"restaurangchef|handläggare|optiker|audionom|dietist|logoped",
+    re.I,
+)
+
+# ---------------------------------------------------------------- mönster ---
+# Hårda hinder: saknas helt och går inte att "lära sig på jobbet".
+HINDER = [
+    ("Körkort", re.compile(
+        r"körkort|driver'?s? licen[cs]e|driving licen[cs]e", re.I)),
+    ("Gymnasieexamen", re.compile(
+        r"gymnasie(examen|utbildning|kompetens|betyg|nivå)|avslutad gymnasie|"
+        r"fullständiga? gymnasie|slutbetyg|high school diploma", re.I)),
+    ("Högskola/eftergymnasial utbildning", re.compile(
+        r"eftergymnasial|högskole(utbildning|examen|ingenjör|poäng)|"
+        r"universitets(utbildning|examen)|kandidatexamen|masterexamen|"
+        r"magisterexamen|civilingenjör|yrkeshögskol|\bYH-|akademisk examen|"
+        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in",
+        re.I)),
+    ("Legitimation/behörighet", re.compile(
+        r"legitimation|legitimerad|behörighet att|lärarexamen|"
+        r"sjuksköterskeexamen|undersköterskeexamen|undersköterskeutbildning|"
+        r"barnskötarutbildning|vård- och omsorgs(utbildning|programmet)",
+        re.I)),
+    ("Certifikat/yrkesbevis", re.compile(
+        r"\bYKB\b|yrkeskompetensbevis|truckkort|truckbehörighet|"
+        r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|"
+        r"elbehörighet|auktorisation|säkerhetsprövning", re.I)),
+    ("Flera års erfarenhet", re.compile(
+        r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?|flerårig|"
+        r"\d+\+?\s*års?\s+(dokumenterad\s+|relevant\s+|tidigare\s+)?"
+        r"(erfarenhet|yrkeserfarenhet|arbetslivserfarenhet)|"
+        r"several years|\d+\+?\s*years", re.I)),
+    ("Egen bil", re.compile(r"tillgång till (egen )?bil|egen bil", re.I)),
+]
+
+# Mjukt glapp: kan gå ändå, särskilt för extra-/sommarjobb.
+ERFARENHET = re.compile(
+    r"(tidigare |relevant |dokumenterad )?(yrkes|arbetslivs)?erfarenhet "
+    r"(av|från|inom|som|med)|tidigare (arbete|erfarenhet)|"
+    r"yrkeserfarenhet|experience (in|with|of|as)", re.I)
+
+# Säger att raden INTE är ett krav.
+EJ_KRAV = re.compile(
+    r"meriterande|merit|önskvärt|önskar vi|gärna|inget krav|ej krav|inte ett krav|"
+    r"inte krav|fördel|ett plus|är plus|bonus|är bra om|uppskattas|"
+    r"vi utbildar|utbildning (ges|ingår|tillhandahålls|erbjuds)|"
+    r"får (du )?(gå|ta) (en )?utbildning|vi bekostar|ingen (tidigare )?erfarenhet|"
+    r"oavsett om|nice to have|preferred|is a plus|advantage|"
+    r"dela med (dig|sig) av|din erfarenhet|dina erfarenheter|bygga .*erfarenhet|"
+    r"få erfarenhet|värdefull erfarenhet", re.I)
+
+# Rubrikrader som byter "läge" i texten.
+RUBRIK_MERIT = re.compile(r"meriterande|önskvärt|plus om|bonus|nice to have", re.I)
+RUBRIK_KRAV = re.compile(
+    r"krav|kvalifikation|vi söker dig|du har|om dig|din profil|vem är du|"
+    r"förutsättningar|vi tror att du|du som söker|du behöver|requirements|"
+    r"qualifications|who you are|we are looking for", re.I)
+RUBRIK_ANNAT = re.compile(
+    r"^(om (oss|företaget|tjänsten|jobbet|arbetet)|arbetsuppgifter|vi erbjuder|"
+    r"ansökan|övrigt|om arbetsplatsen|dina arbetsuppgifter|what we offer)",
+    re.I)
+
+KRAVSIGNAL = re.compile(
+    r"\bkrav\b|krävs|ett krav|måste|förutsätter|behöver du|du behöver|"
+    r"du har|har du|vi söker dig som|required|must have", re.I)
+
+SOMMAR = re.compile(r"sommar|semestervikari|säsong|summer|juni|juli", re.I)
+
+
+# ------------------------------------------------------------- hämtning ---
+def hamta(kommunkoder: list[str]) -> list[dict]:
+    annonser, offset = [], 0
+    while True:
+        r = requests.get(
+            API,
+            params={"municipality": kommunkoder, "limit": 100, "offset": offset},
+            headers={"accept": "application/json"},
+            timeout=30,
+        )
+        r.raise_for_status()
+        d = r.json()
+        annonser += d["hits"]
+        offset += 100
+        if offset >= min(d["total"]["value"], 2000) or not d["hits"]:
+            return annonser
+
+
+# ------------------------------------------------------------- analys -----
+def rader(text: str) -> list[str]:
+    ut = []
+    for rad in (text or "").splitlines():
+        rad = rad.strip(" \t•·*-–—")
+        if not rad:
+            continue
+        # Långa stycken delas i meningar så att ett krav inte "smittar" hela stycket.
+        delar = re.split(r"(?<=[.!?])\s+(?=[A-ZÅÄÖ])", rad) if len(rad) > 160 else [rad]
+        ut += [d.strip() for d in delar if d.strip()]
+    return ut
+
+
+def ar_rubrik(rad: str) -> bool:
+    return len(rad) < 60 and (rad.endswith(":") or not re.search(r"[.!?]$", rad))
+
+
+def analysera(a: dict) -> dict:
+    hinder: dict[str, str] = {}   # kategori -> rad som visar det
+    mjuka: list[str] = []
+    krav_rader: list[str] = []
+    merit_rader: list[str] = []
+
+    def lagg_hinder(kat, rad):
+        hinder.setdefault(kat, rad)
+
+    # 1) Strukturerade fält som arbetsgivaren kryssat i Platsbanken
+    if a.get("driving_license_required"):
+        klasser = ", ".join(x["label"] for x in a.get("driving_license") or []) or "?"
+        lagg_hinder("Körkort", f"Körkort {klasser} (ikryssat i annonsen)")
+    if a.get("access_to_own_car"):
+        lagg_hinder("Egen bil", "Tillgång till egen bil (ikryssat i annonsen)")
+    mh = a.get("must_have") or {}
+    for e in (mh.get("education") or []) + (mh.get("education_level") or []):
+        lagg_hinder("Högskola/eftergymnasial utbildning", f"Utbildning: {e['label']}")
+    for e in mh.get("work_experiences") or []:
+        mjuka.append(f"Erfarenhet som {e['label'].lower()}")
+
+    # 2) Fritexten, rad för rad med koll på om vi är i krav- eller merit-del
+    lage = "okänt"
+    for rad in rader((a.get("description") or {}).get("text", "")):
+        if ar_rubrik(rad):
+            if RUBRIK_MERIT.search(rad):
+                lage = "merit"
+                continue
+            if RUBRIK_KRAV.search(rad):
+                lage = "krav"
+                continue
+            if RUBRIK_ANNAT.search(rad):
+                lage = "annat"
+                continue
+
+        merit = lage == "merit" or bool(EJ_KRAV.search(rad))
+        kravlik = lage == "krav" or bool(KRAVSIGNAL.search(rad))
+
+        if merit:
+            if lage == "merit" or re.search(r"meriterande|önskvärt|plus", rad, re.I):
+                merit_rader.append(rad)
+            continue
+
+        traff = False
+        for kat, mon in HINDER:
+            if mon.search(rad):
+                # "eller motsvarande erfarenhet" gör utbildningskrav mjukt
+                if kat.startswith("Högskola") and re.search(r"motsvarande", rad, re.I):
+                    mjuka.append(rad)
+                else:
+                    lagg_hinder(kat, rad)
+                traff = True
+        if not traff and kravlik and ERFARENHET.search(rad):
+            if re.search(r"(är ett|är) krav|krävs", rad, re.I):
+                lagg_hinder("Erfarenhet är ett krav", rad)
+            else:
+                mjuka.append(rad)
+            traff = True
+        if lage == "krav" or traff:
+            if len(rad) < 220:
+                krav_rader.append(rad)
+
+    rubrik = a.get("headline") or ""
+    yrke = (a.get("occupation") or {}).get("label") or ""
+    if m := (RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(yrke)):
+        lagg_hinder("Yrke som kräver utbildning", f"{rubrik} ({yrke})")
+
+    if hinder:
+        hog = "bort"
+    elif len(mjuka) == 0:
+        hog = "passar"
+    elif len(mjuka) <= 2:
+        hog = "nastan"
+    else:
+        hog = "svarare"
+
+    text = f"{rubrik} {(a.get('description') or {}).get('text', '')}"
+    dur = ((a.get("duration") or {}).get("label") or "")
+    ad = a.get("application_details") or {}
+    kontakter = [
+        {"namn": (k.get("name") or k.get("description") or "").strip(),
+         "tel": (k.get("telephone") or "").strip()}
+        for k in a.get("application_contacts") or [] if k.get("telephone")
+    ]
+    return {
+        "id": a["id"],
+        "rubrik": rubrik,
+        "arbetsgivare": (a.get("employer") or {}).get("name") or "",
+        "ort": ((a.get("workplace_address") or {}).get("municipality") or ""),
+        "yrke": ((a.get("occupation") or {}).get("label") or ""),
+        "omfattning": ((a.get("working_hours_type") or {}).get("label") or ""),
+        "varaktighet": dur,
+        "sista": (a.get("application_deadline") or "")[:10],
+        "url": a.get("webpage_url") or "",
+        "ansok_url": ad.get("url") or "",
+        "ansok_mail": ad.get("email") or "",
+        "referens": ad.get("reference") or "",
+        "ansok_info": (ad.get("information") or ad.get("other") or "")[:300],
+        "kontakter": kontakter[:3],
+        "publicerad": (a.get("publication_date") or "")[:10],
+        "sommar": bool(SOMMAR.search(rubrik)) or bool(
+            re.search(r"sommarjobb|semestervikari|sommarvikari|summer job", text, re.I)),
+        "hinder": hinder,
+        "mjuka": list(dict.fromkeys(mjuka)),
+        "krav": list(dict.fromkeys(krav_rader))[:10],
+        "merit": list(dict.fromkeys(merit_rader))[:6],
+        "hog": hog,
+    }
+
+
+# ------------------------------------------------------------- sidan ------
+def skriv_sida(jobb: list[dict], utmapp: Path, orter: str) -> None:
+    """Fyller i mall.html med annonserna. Allt personligt (sett/sökt) sparas
+    sedan i telefonens webbläsare — repot innehåller bara offentliga annonser."""
+    ordning = {"passar": 0, "nastan": 1, "svarare": 2, "bort": 3}
+    jobb.sort(key=lambda j: (ordning[j["hog"]], not j["sommar"], j["sista"] or "9"))
+    data = {
+        "uppdaterad": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+        "orter": orter,
+        "jobb": jobb,
+    }
+    # </ i JSON får inte avsluta script-taggen
+    js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    mall = (HAR / "mall.html").read_text(encoding="utf-8")
+    utmapp.mkdir(parents=True, exist_ok=True)
+    (utmapp / "index.html").write_text(
+        mall.replace("/*DATA*/null", js).replace("{{ORTER}}", html.escape(orter)),
+        encoding="utf-8")
+    for f in ("manifest.webmanifest", "ikon-192.png", "ikon-512.png"):
+        if (HAR / "statiskt" / f).exists():
+            (utmapp / f).write_bytes((HAR / "statiskt" / f).read_bytes())
+
+
+# ------------------------------------------------------------- main -------
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--grannar", action="store_true", help="ta med Laholm, Falkenberg och Hylte")
+    p.add_argument("--ut", default=str(HAR / "docs"), help="mapp där sidan sparas")
+    arg = p.parse_args()
+
+    kommuner = dict(KOMMUNER, **(GRANNAR if arg.grannar else {}))
+    jobb = [analysera(a) for a in hamta(list(kommuner.values()))]
+    ut = Path(arg.ut)
+    skriv_sida(jobb, ut, " + ".join(kommuner))
+
+    raknat = {h: sum(j["hog"] == h for j in jobb) for h in ("passar", "nastan", "svarare", "bort")}
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(f"{len(jobb)} annonser -> passar {raknat['passar']}, nästan {raknat['nastan']}, "
+          f"svårare {raknat['svarare']}, bort {raknat['bort']}")
+    print(f"Sparat: {ut / 'index.html'}")
+
+
+if __name__ == "__main__":
+    main()
