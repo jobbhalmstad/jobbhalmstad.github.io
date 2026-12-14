@@ -39,6 +39,11 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;marg
   font-size:.78rem;text-align:center}
 .flikar button.på .n{background:rgba(255,255,255,.22)}
 .flikar button.nya .n.har{background:var(--bla);color:#fff}
+.kallor{display:flex;gap:6px;margin-top:8px;font-size:.85rem;align-items:center;flex-wrap:wrap}
+.kallor span{color:var(--mutad)}
+.kallor button{border:1px solid var(--linje);background:#fff;border-radius:6px;padding:3px 10px;font:inherit;cursor:pointer;color:var(--txt)}
+.kallor button.på{background:var(--blaljus);border-color:#a9c1e4;color:var(--bla);font-weight:600}
+.e.ko{background:#ece6f6;color:#5a3d8a}
 .sok{display:block;width:100%;margin-top:8px;border:1px solid var(--linje);border-radius:10px;padding:9px 12px;font:inherit;background:#fff}
 
 .info{color:var(--mutad);font-size:.9rem;margin:14px 2px 4px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
@@ -101,11 +106,12 @@ footer{color:var(--mutad);font-size:.8rem;text-align:center;margin-top:30px}
   <div id="varning"></div>
   <nav>
     <div class="flikar" id="flikar"></div>
+    <div class="kallor" id="kallor"></div>
     <input class="sok" id="sok" type="search" placeholder="Sök: lager, café, städ, butik…" autocomplete="off">
   </nav>
   <div id="info" class="info"></div>
   <div id="lista"></div>
-  <footer>Annonser från Platsbanken (Arbetsförmedlingen), uppdateras varje natt.
+  <footer>Annonser från Platsbanken (Arbetsförmedlingen) och Halmstads kommuns jobbsida, uppdateras varje natt.
     Kraven läses ut automatiskt – läs alltid hela annonsen innan du söker.
     Det du markerat sparas bara i den här telefonen.</footer>
 </main>
@@ -146,6 +152,10 @@ const FLIKAR = [
 let flik = D.jobb.some(arNy) ? 'nya' : 'jobb';
 let visaDolda = false;
 const oppna = new Set();   // vilka kort som är utfällda just nu
+const KALLOR = [...new Set(D.jobb.map(j => j.kalla || 'Platsbanken'))];
+let kalla = lagra.las('kalla', 'alla');
+if (kalla !== 'alla' && !KALLOR.includes(kalla)) kalla = 'alla';
+const iKalla = j => kalla === 'alla' || (j.kalla || 'Platsbanken') === kalla;
 
 // ---- hjälpare ----------------------------------------------------------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -172,6 +182,7 @@ function kort(j){
   if (j.hog==='nastan') et.push('<span class="e na">Nästan</span>');
   if (j.hog==='bort') et.push('<span class="e br">Bortsorterad</span>');
   if (j.sommar) et.push('<span class="e so">Sommar/vikariat</span>');
+  if (KALLOR.length > 1) et.push(`<span class="e ${j.kalla==='Kommunen'?'ko':''}">${esc(j.kalla||'Platsbanken')}</span>`);
   if (j.omfattning) et.push(`<span class="e">${esc(j.omfattning)}</span>`);
   if (j.varaktighet) et.push(`<span class="e">${esc(j.varaktighet)}</span>`);
 
@@ -221,16 +232,19 @@ function kort(j){
 // ---- rendering ---------------------------------------------------------
 const $ = id => document.getElementById(id);
 function rita(){
+  $('kallor').innerHTML = KALLOR.length < 2 ? '' :
+    '<span>Källa:</span>' + ['alla', ...KALLOR].map(k =>
+      `<button data-kalla="${esc(k)}" class="${k===kalla?'på':''}">${k==='alla'?'Alla':esc(k)}</button>`).join('');
   $('flikar').innerHTML = FLIKAR.map(f => {
-    const n = D.jobb.filter(f.f).length;
+    const n = D.jobb.filter(j => f.f(j) && iKalla(j)).length;
     return `<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}">${f.namn}<span class="n ${n?'har':''}">${n}</span></button>`;
   }).join('');
 
   const q = $('sok').value.trim().toLowerCase();
   const F = FLIKAR.find(f => f.id===flik);
-  let urval = D.jobb.filter(F.f);
+  let urval = D.jobb.filter(j => F.f(j) && iKalla(j));
   let dolda = [];
-  if (flik==='jobb'){ dolda = D.jobb.filter(j => bra(j) && dolt[j.id] && !sokt[j.id]); if (visaDolda) urval = urval.concat(dolda); }
+  if (flik==='jobb'){ dolda = D.jobb.filter(j => bra(j) && dolt[j.id] && !sokt[j.id] && iKalla(j)); if (visaDolda) urval = urval.concat(dolda); }
   if (q) urval = urval.filter(j => (j.rubrik+' '+j.arbetsgivare+' '+j.yrke+' '+j.ort).toLowerCase().includes(q));
   if (flik==='sokt') urval.sort((a,b) => (sokt[b.id]||'').localeCompare(sokt[a.id]||''));
   if (flik==='nya') urval.sort((a,b) => forst[b.id]-forst[a.id]);
@@ -257,6 +271,7 @@ document.addEventListener('click', e => {
     if (oppna.has(id)) oppna.delete(id); else oppna.add(id);
     k.classList.toggle('oppen', oppna.has(id)); t.setAttribute('aria-expanded', oppna.has(id)); return; }
   if (t.dataset.flik){ flik = t.dataset.flik; window.scrollTo({top:0}); rita(); return; }
+  if (t.dataset.kalla){ kalla = t.dataset.kalla; lagra.skriv('kalla', kalla); rita(); return; }
   if (t.dataset.sokt){ const id=t.dataset.sokt;
     if (sokt[id]) delete sokt[id]; else sokt[id] = new Date().toISOString().slice(0,10);
     lagra.skriv('sokt', sokt); rita(); return; }

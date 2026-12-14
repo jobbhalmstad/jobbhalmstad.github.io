@@ -75,7 +75,8 @@ HINDER = [
         r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|"
         r"elbehörighet|auktorisation|säkerhetsprövning", re.I)),
     ("Flera års erfarenhet", re.compile(
-        r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?|flerårig|"
+        # "minst 2 år" räknas bara när det gäller erfarenhet ("minst 18 år" = ålder)
+        r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?\b(?=[^.]*(erfaren|anställ|arbetat|som\s))|flerårig|"
         r"\d+\+?\s*års?\s+(dokumenterad\s+|relevant\s+|tidigare\s+)?"
         r"(erfarenhet|yrkeserfarenhet|arbetslivserfarenhet)|"
         r"several years|\d+\+?\s*years", re.I)),
@@ -132,6 +133,84 @@ def hamta(kommunkoder: list[str]) -> list[dict]:
         offset += 100
         if offset >= min(d["total"]["value"], 2000) or not d["hits"]:
             return annonser
+
+
+# Halmstads kommun annonserar i Varbi. Det mesta går även till Platsbanken,
+# men stående annonser (timvikarier, intresseanmälningar) gör det inte.
+# Vi läser kommunens offentliga jobblista och hämtar bara de annonser som
+# saknas i Platsbanken — ett fåtal sidor per natt, med paus emellan.
+VARBI = "https://halmstad.varbi.com"
+UA = {"User-Agent": "Mozilla/5.0 (jobbsok-halmstad; liten jobbsokarhjalp, en korning per natt)"}
+
+
+def html_till_text(s: str) -> str:
+    s = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", s, flags=re.S | re.I)
+    s = re.sub(r"<li[^>]*>", "\n- ", s, flags=re.I)
+    s = re.sub(r"<(br|/p|/li|/h\d|/div|/ul|/strong|h\d)[^>]*>", "\n", s, flags=re.I)
+    s = html.unescape(re.sub(r"<[^>]+>", "", s))
+    return re.sub(r"\n\s*\n+", "\n", s).strip()
+
+
+def hamta_kommunen(redan: set[str]) -> list[dict]:
+    """Kommunens Varbi-annonser som inte redan finns i Platsbanken, omgjorda
+    till samma form som JobTech-annonserna så att samma kravfilter används."""
+    import time
+
+    lista = requests.get(f"{VARBI}/se/", headers=UA, timeout=30)
+    lista.raise_for_status()
+    ut = []
+    for rad in re.findall(r"<tr>(.*?)</tr>", lista.text, re.S):
+        m = re.search(r'pos-title.*?href="([^"]*jobID:(\d+)/?)"[^>]*>(.*?)</a>', rad, re.S)
+        if not m or m.group(2) in redan:
+            continue
+        url, jid, titel = m.group(1), m.group(2), html.unescape(m.group(3).strip())
+        def cell(klass):
+            c = re.search(rf'{klass}"[^>]*>(.*?)</td>', rad, re.S)
+            return html.unescape(re.sub(r"<[^>]+>", "", c.group(1))).strip() if c else ""
+        ort, enhet, sista = cell("pos-town"), cell("pos-subcompany"), cell("pos-ends")
+        if ort and "halmstad" not in ort.lower():
+            continue
+        time.sleep(1)
+        sida = requests.get(url, headers=UA, timeout=30).text
+        desc = re.search(r'<div class="job-desc[^"]*">(.*?)(?:<div class="subcompany-footer|<table[^>]*quick-info)',
+                         sida, re.S)
+        text = html_till_text(desc.group(1) if desc else "")
+        ansok = re.search(rf'href="({re.escape(VARBI)}/se/apply/[^"]+)"', sida)
+        ut.append({
+            "id": f"varbi-{jid}",
+            "_kalla": "Kommunen",
+            "headline": titel,
+            "description": {"text": text},
+            "employer": {"name": "Halmstads kommun" + (f" – {enhet}" if enhet else "")},
+            "workplace_address": {"municipality": ort or "Halmstad"},
+            "application_deadline": sista if re.match(r"\d{4}-\d\d-\d\d", sista) else "",
+            "webpage_url": url,
+            "application_details": {"url": ansok.group(1) if ansok else url},
+        })
+    # Öppna intresseanmälningar/spontanansökningar (ingen annonstext, länken är formuläret)
+    for m in re.finditer(r'spont-title.*?href="([^"]*jobID:(\d+)[^"]*)"[^>]*>(.*?)</a>', lista.text, re.S):
+        url, jid, titel = m.group(1), m.group(2), html.unescape(m.group(3).strip())
+        if jid in redan:
+            continue
+        ut.append({
+            "id": f"varbi-spont-{jid}",
+            "_kalla": "Kommunen",
+            "headline": titel,
+            "description": {"text": ""},
+            "employer": {"name": "Halmstads kommun"},
+            "workplace_address": {"municipality": "Halmstad"},
+            "webpage_url": url,
+            "application_details": {
+                "url": url,
+                "information": "Öppen intresseanmälan – ingen specifik tjänst. Du hamnar i deras pool och kontaktas när det finns arbete."},
+        })
+    return ut
+
+
+def varbi_id(a: dict) -> set[str]:
+    """Varbi-jobbID som en Platsbanken-annons pekar på (för att undvika dubbletter)."""
+    s = ((a.get("application_details") or {}).get("url") or "") + " " + (a.get("webpage_url") or "")
+    return set(re.findall(r"jobID:(\d+)", s))
 
 
 # ------------------------------------------------------------- analys -----
@@ -237,6 +316,7 @@ def analysera(a: dict) -> dict:
     ]
     return {
         "id": a["id"],
+        "kalla": a.get("_kalla", "Platsbanken"),
         "rubrik": rubrik,
         "arbetsgivare": (a.get("employer") or {}).get("name") or "",
         "ort": ((a.get("workplace_address") or {}).get("municipality") or ""),
@@ -292,12 +372,21 @@ def main() -> None:
     arg = p.parse_args()
 
     kommuner = dict(KOMMUNER, **(GRANNAR if arg.grannar else {}))
-    jobb = [analysera(a) for a in hamta(list(kommuner.values()))]
+    sys.stdout.reconfigure(encoding="utf-8")
+    annonser = hamta(list(kommuner.values()))
+    # Kommunens egna annonser — får aldrig fälla hela körningen
+    try:
+        redan = set().union(*(varbi_id(a) for a in annonser))
+        kommunen = hamta_kommunen(redan)
+        print(f"Kommunen (Varbi): {len(kommunen)} annonser som saknas i Platsbanken")
+        annonser += kommunen
+    except Exception as e:  # noqa: BLE001
+        print(f"VARNING: kunde inte läsa kommunens jobbsida ({e}) — kör vidare utan den")
+    jobb = [analysera(a) for a in annonser]
     ut = Path(arg.ut)
     skriv_sida(jobb, ut, " + ".join(kommuner))
 
     raknat = {h: sum(j["hog"] == h for j in jobb) for h in ("passar", "nastan", "svarare", "bort")}
-    sys.stdout.reconfigure(encoding="utf-8")
     print(f"{len(jobb)} annonser -> passar {raknat['passar']}, nästan {raknat['nastan']}, "
           f"svårare {raknat['svarare']}, bort {raknat['bort']}")
     print(f"Sparat: {ut / 'index.html'}")
