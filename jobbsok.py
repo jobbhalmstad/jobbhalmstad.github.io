@@ -114,6 +114,41 @@ KRAVSIGNAL = re.compile(
     r"\bkrav\b|krävs|ett krav|måste|förutsätter|behöver du|du behöver|"
     r"du har|har du|vi söker dig som|required|must have", re.I)
 
+# Bemanningsföretag som rekryterar till lager, industri, butik och service i
+# Halmstadstrakten (urval ur Platsbankens annonser i Hallands län 2026-12-14;
+# rena vård-/läkarbemanningar är bortvalda). "bemannar" bygger på vilka yrken
+# deras annonser gällde. Länkarna är kontrollerade samma dag.
+BEMANNING = [
+    {"namn": "Lernia Bemanning", "monster": "lernia", "url": "https://www.lernia.se/jobb/",
+     "bemannar": "Industri och livsmedelsproduktion – maskinoperatörer, även extraarbete"},
+    {"namn": "Pauder & People", "monster": "pauder", "url": "https://pauderpeople.se/",
+     "bemannar": "Industri och produktion – maskinoperatörer och montörer (Halmstad, Laholm)"},
+    {"namn": "Konsultia", "monster": "konsultia", "url": "https://konsultia.se/",
+     "bemannar": "Lager, truck, produktion och extrajobb"},
+    {"namn": "Jobandtalent", "monster": "jobandtalent", "url": "https://jobb.jobandtalent.com/",
+     "bemannar": "Butik, lager och produktion"},
+    {"namn": "Adecco", "monster": "adecco", "url": "https://www.adecco.com/sv-se/lediga-jobb",
+     "bemannar": "Lager och industri"},
+    {"namn": "Boxflow Staffing", "monster": "boxflow", "url": "https://jobb.boxflow.com/",
+     "bemannar": "Lager, hamn och livsmedel"},
+    {"namn": "OnePartnerGroup", "monster": "onepartnergroup", "url": "https://www.onepartnergroup.se/",
+     "bemannar": "Lager, truck och bygg"},
+    {"namn": "StudentConsulting", "monster": "studentconsulting", "url": "https://www.studentconsulting.com/",
+     "bemannar": "Extrajobb – lager, truck, post och produktion"},
+    {"namn": "Uniflex", "monster": "uniflex", "url": "https://karriar.uniflex.se/",
+     "bemannar": "Lager och industri"},
+    {"namn": "Manpower", "monster": "manpower", "url": "https://www.manpower.se/",
+     "bemannar": "Lager och industri"},
+    {"namn": "Logent", "monster": "logent", "url": "https://jobb.logent.se/",
+     "bemannar": "Lager och logistik"},
+    {"namn": "Randstad", "monster": "randstad", "url": "https://www.randstad.se/",
+     "bemannar": "Industri och produktion"},
+    {"namn": "TopWork", "monster": "topwork", "url": "https://www.topwork.se/",
+     "bemannar": "Industri, bygg och transport längs Hallandskusten"},
+    {"namn": "WRKFRC", "monster": "wrkfrc", "url": "https://careers.wrkfrc.se/",
+     "bemannar": "Industri och försäljning"},
+]
+
 SOMMAR = re.compile(r"sommar|semestervikari|säsong|summer|juni|juli", re.I)
 
 
@@ -360,10 +395,19 @@ def skriv_sida(jobb: list[dict], utmapp: Path, orter: str) -> None:
     sedan i telefonens webbläsare — repot innehåller bara offentliga annonser."""
     ordning = {"passar": 0, "nastan": 1, "svarare": 2, "bort": 3}
     jobb.sort(key=lambda j: (ordning[j["hog"]], not j["sommar"], j["sista"] or "9"))
+    bemanning = []
+    for b in BEMANNING:
+        deras = [j for j in jobb if b["monster"] in j["arbetsgivare"].lower()]
+        for j in deras:
+            j["bemanning"] = b["namn"]
+        bemanning.append(dict(b, antal=len(deras),
+                              sokbara=sum(j["hog"] in ("passar", "nastan") for j in deras)))
+    bemanning.sort(key=lambda b: (-b["sokbara"], -b["antal"]))
     data = {
         "uppdaterad": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
         "orter": orter,
         "jobb": jobb,
+        "bemanning": bemanning,
     }
     # </ i JSON får inte avsluta script-taggen
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
