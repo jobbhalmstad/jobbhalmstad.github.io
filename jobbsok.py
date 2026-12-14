@@ -47,7 +47,9 @@ RUBRIK_BORT = re.compile(
     r"ortoptist|undersköterska|kurator|specialpedagog|speciallärare|"
     r"tandsköterska|medicinsk sekreterare|läkarsekreterare|vårdadministratör|"
     r"manager|tech lead|\bCTO\b|teknologichef|rådgivare|tekniker|"
-    r"restaurangchef|handläggare|optiker|audionom|dietist|logoped",
+    r"restaurangchef|handläggare|optiker|audionom|dietist|logoped|"
+    r"socialsekreterare|sjuksköterske|snickare|plåtslagare|takläggare|svetsare|"
+    r"mekaniker|elektriker|produktionsledare|utbildare\b|transportledare",
     re.I,
 )
 
@@ -148,6 +150,11 @@ BEMANNING = [
     {"namn": "WRKFRC", "monster": "wrkfrc", "url": "https://careers.wrkfrc.se/",
      "bemannar": "Industri och försäljning"},
 ]
+
+# Körkortsklasser i fritext: "C-körkort", "körkort B", "CE-behörighet", "B/BE"
+KORKORTSKLASS = re.compile(
+    r"\b(BE|B|C1E|C1|CE|C|D1E|D1|DE|D)(?=\s*[-/]?\s*(?:körkort|behörighet|kort\b)|\s*,|\s*och|\s*/)"
+    r"|(?<=körkort)\s*(?:klass\s*)?(BE|B|C1E|C1|CE|C|D1E|D1|DE|D)\b", re.I)
 
 SOMMAR = re.compile(r"sommar|semestervikari|säsong|summer|juni|juli", re.I)
 
@@ -284,8 +291,12 @@ def analysera(a: dict) -> dict:
     krav_rader: list[str] = []
     merit_rader: list[str] = []
 
+    korkort_rader: list[str] = []
+
     def lagg_hinder(kat, rad):
         hinder.setdefault(kat, rad)
+        if kat == "Körkort":
+            korkort_rader.append(rad)
 
     # 1) Strukturerade fält som arbetsgivaren kryssat i Platsbanken
     if a.get("driving_license_required"):
@@ -345,14 +356,25 @@ def analysera(a: dict) -> dict:
     if m := (RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(yrke)):
         lagg_hinder("Yrke som kräver utbildning", f"{rubrik} ({yrke})")
 
-    if hinder:
-        hog = "bort"
-    elif len(mjuka) == 0:
-        hog = "passar"
-    elif len(mjuka) <= 2:
-        hog = "nastan"
-    else:
-        hog = "svarare"
+    def hog_av(hinder_kvar: dict) -> str:
+        if hinder_kvar:
+            return "bort"
+        return "passar" if not mjuka else "nastan" if len(mjuka) <= 2 else "svarare"
+
+    hog = hog_av(hinder)
+
+    # Körkort-fliken: skulle jobbet gå att söka om körkortet var det enda som saknades?
+    klasser = {x["label"].upper() for x in a.get("driving_license") or []}
+    # Klassen kan stå i rubriken ("CE chaufför") eller var som helst i texten
+    hela = " ".join([rubrik, (a.get("description") or {}).get("text", "")] + korkort_rader)
+    klasser |= {(m.group(1) or m.group(2) or "").upper() for m in KORKORTSKLASS.finditer(hela)}
+    if re.search(r"\b(C|CE|C1|D)[- ]?(chaufför|förare|behörighet)", rubrik, re.I):
+        klasser.add("C")
+    klasser.discard("")
+    tungt = bool(klasser - {"B", "BE", "AM", "A", "A1", "A2"})
+    utan_korkort = ""
+    if "Körkort" in hinder and hog_av({k: v for k, v in hinder.items() if k != "Körkort"}) in ("passar", "nastan"):
+        utan_korkort = "tungt" if tungt else "B"
 
     text = f"{rubrik} {(a.get('description') or {}).get('text', '')}"
     dur = ((a.get("duration") or {}).get("label") or "")
@@ -386,6 +408,8 @@ def analysera(a: dict) -> dict:
         "krav": list(dict.fromkeys(krav_rader))[:10],
         "merit": list(dict.fromkeys(merit_rader))[:6],
         "hog": hog,
+        "utan_korkort": utan_korkort,          # "B", "tungt" eller ""
+        "korkortsklass": ", ".join(sorted(klasser)) or "B",
     }
 
 

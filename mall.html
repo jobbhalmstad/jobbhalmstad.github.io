@@ -45,6 +45,15 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;marg
 .kallor button.på{background:var(--blaljus);border-color:#a9c1e4;color:var(--bla);font-weight:600}
 .e.ko{background:#ece6f6;color:#5a3d8a}
 .e.bm{background:#e6eef0;color:#2f5f6b}
+.e.kk{background:#fde8d4;color:#8a4a0f}
+.korkort-ruta{background:#fff;border:1px solid var(--linje);border-left:5px solid #d98a3a;border-radius:12px;padding:14px 16px;margin:12px 0}
+.korkort-ruta .stort{font-size:2rem;font-weight:700;line-height:1.1;color:#8a4a0f}
+.korkort-ruta p{margin:6px 0 0;font-size:.93rem}
+.korkort-ruta .stapel{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 4px;background:#f0ede6}
+.korkort-ruta .stapel span{display:block;height:100%}
+.korkort-ruta .forklaring{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mutad)}
+.korkort-ruta .forklaring i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.under-rubrik{margin:18px 2px 4px;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mutad)}
 .foretag-chip{display:inline-flex;align-items:center;gap:6px;background:var(--blaljus);color:var(--bla);border:1px solid #a9c1e4;
   border-radius:999px;padding:3px 4px 3px 12px;font-size:.88rem;margin:10px 0 0}
 .foretag-chip button{border:0;background:#fff;color:var(--bla);border-radius:999px;width:24px;height:24px;cursor:pointer;font:inherit}
@@ -158,6 +167,7 @@ const FLIKAR = [
   {id:'sommar', namn:'Sommar/vikariat',f: j => bra(j) && j.sommar && !dolt[j.id] && !sokt[j.id]},
   {id:'sokt',   namn:'Har sökt',       f: j => !!sokt[j.id]},
   {id:'bort',   namn:'Bortsorterade',  f: j => j.hog === 'bort' || j.hog === 'svarare'},
+  {id:'korkort', namn:'Körkort',        f: j => !!j.utan_korkort && !sokt[j.id] && !dolt[j.id]},
   {id:'bemanning', namn:'Bemanning',     f: j => bra(j) && !!j.bemanning && !sokt[j.id] && !dolt[j.id]},
 ];
 let flik = D.jobb.some(arNy) ? 'nya' : 'jobb';
@@ -193,7 +203,9 @@ function kort(j){
   if (ny) et.push('<span class="e ny">NY</span>');
   if (j.hog==='passar') et.push('<span class="e ok">Passar</span>');
   if (j.hog==='nastan') et.push('<span class="e na">Nästan</span>');
-  if (j.hog==='bort') et.push('<span class="e br">Bortsorterad</span>');
+  if (j.hog==='bort' && flik==='korkort' && j.utan_korkort)
+    et.push(`<span class="e kk">Saknar bara ${j.utan_korkort==='B' ? 'B-körkort' : esc(j.korkortsklass)+'-körkort'}</span>`);
+  else if (j.hog==='bort') et.push('<span class="e br">Bortsorterad</span>');
   if (j.sommar) et.push('<span class="e so">Sommar/vikariat</span>');
   if (j.bemanning) et.push(`<span class="e bm">Bemanning: ${esc(j.bemanning)}</span>`);
   if (KALLOR.length > 1) et.push(`<span class="e ${j.kalla==='Kommunen'?'ko':''}">${esc(j.kalla||'Platsbanken')}</span>`);
@@ -243,6 +255,39 @@ function kort(j){
   </article>`;
 }
 
+// ---- körkortsfliken -------------------------------------------------------
+function ritaKorkort(){
+  const q = $('sok').value.trim().toLowerCase();
+  const alla = D.jobb.filter(j => iUrval(j) && j.utan_korkort);
+  const b = alla.filter(j => j.utan_korkort === 'B').length;
+  const tungt = alla.filter(j => j.utan_korkort === 'tungt').length;
+  const idag = D.jobb.filter(j => bra(j) && iUrval(j)).length;
+  const okning = idag ? Math.round(b / idag * 100) : 0;
+  const tot = idag + b + tungt || 1;
+  $('info').innerHTML = foretag
+    ? `<span class="foretag-chip">Bara ${esc(foretag)} <button id="rensa-foretag" aria-label="Visa alla">✕</button></span>` : '';
+  let urval = D.jobb.filter(j => FLIKAR.find(f => f.id==='korkort').f(j) && iUrval(j));
+  if (q) urval = urval.filter(j => (j.rubrik+' '+j.arbetsgivare+' '+j.yrke).toLowerCase().includes(q));
+  const bJobb = urval.filter(j => j.utan_korkort === 'B'), tJobb = urval.filter(j => j.utan_korkort === 'tungt');
+  $('lista').innerHTML = `<div class="korkort-ruta">
+      <div class="stort">+${b} jobb</div>
+      <p>Med <b>B-körkort</b> hade du kunnat söka <b>${b}</b> jobb till – just nu, bara här.
+        Det är ${idag + b} i stället för ${idag}${okning ? ` (<b>+${okning} %</b>)` : ''}.</p>
+      <div class="stapel" role="img" aria-label="${idag} jobb idag, ${b} till med B-körkort, ${tungt} till med tungt körkort">
+        <span style="width:${idag/tot*100}%;background:var(--gron)"></span>
+        <span style="width:${b/tot*100}%;background:#d98a3a"></span>
+        <span style="width:${tungt/tot*100}%;background:#e9c49a"></span>
+      </div>
+      <div class="forklaring"><span><i style="background:var(--gron)"></i>Kan söka idag (${idag})</span>
+        <span><i style="background:#d98a3a"></i>Med B-körkort (+${b})</span>
+        ${tungt ? `<span><i style="background:#e9c49a"></i>Med tungt körkort, C/CE (+${tungt})</span>` : ''}</div>
+      <p style="color:var(--mutad);font-size:.85rem">Jobb där körkortet är det enda som saknas enligt annonsen. Siffran uppdateras två gånger om dagen.</p>
+    </div>` +
+    (bJobb.length ? `<div class="under-rubrik">Kräver bara B-körkort</div>` + bJobb.map(kort).join('') : '') +
+    (tJobb.length ? `<div class="under-rubrik">Kräver tungt körkort (C/CE)</div>` + tJobb.map(kort).join('') : '') +
+    (!urval.length ? `<div class="tom">${q ? 'Inget matchar sökningen.' : 'Inga sådana jobb just nu.'}</div>` : '');
+}
+
 // ---- bemanningsfliken ----------------------------------------------------
 function ritaBemanning(){
   const B = D.bemanning || [];
@@ -272,13 +317,15 @@ function rita(){
     '<span>Källa:</span>' + ['alla', ...KALLOR].map(k =>
       `<button data-kalla="${esc(k)}" class="${k===kalla?'på':''}">${k==='alla'?'Alla':esc(k)}</button>`).join('');
   $('flikar').innerHTML = FLIKAR.map(f => {
-    const n = D.jobb.filter(j => f.f(j) && iUrval(j)).length;
+    // Körkortsfliken räknar B-körkortsjobben, samma siffra som rutan visar
+    const n = D.jobb.filter(j => f.f(j) && iUrval(j) && (f.id !== 'korkort' || j.utan_korkort === 'B')).length;
     return `<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}">${f.namn}<span class="n ${n?'har':''}">${n}</span></button>`;
   }).join('');
 
   const q = $('sok').value.trim().toLowerCase();
   const F = FLIKAR.find(f => f.id===flik);
   if (flik === 'bemanning'){ ritaBemanning(); return; }
+  if (flik === 'korkort'){ ritaKorkort(); return; }
   let urval = D.jobb.filter(j => F.f(j) && iUrval(j));
   let dolda = [];
   if (flik==='jobb'){ dolda = D.jobb.filter(j => bra(j) && dolt[j.id] && !sokt[j.id] && iUrval(j)); if (visaDolda) urval = urval.concat(dolda); }
