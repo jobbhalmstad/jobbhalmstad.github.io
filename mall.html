@@ -74,6 +74,19 @@ details li{color:var(--mutad)}
 .knappar .sokt-knapp.på{background:var(--gronljus);border-color:#9fcdb4;color:var(--gron)}
 .knappar .liten{color:var(--mutad)}
 .sista.snart{color:var(--rod);font-weight:600}
+/* hopfällda kort: rubrikdelen är en knapp som fäller ut detaljerna */
+.kort{padding:0}
+.kort .huvud{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;
+  padding:12px 40px 10px 16px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.kort .huvud::after{content:"";position:absolute;right:16px;top:20px;width:9px;height:9px;
+  border-right:2px solid var(--mutad);border-bottom:2px solid var(--mutad);transform:rotate(45deg);transition:transform .15s}
+.kort.oppen .huvud::after{transform:rotate(-135deg);top:24px}
+.kort .sammanfattning{font-size:.86rem;color:var(--mutad);margin-top:2px}
+.kort .sammanfattning .mjtxt{color:var(--gul)}
+.kort .sammanfattning .oktxt{color:var(--gron)}
+.kort .detaljer{display:none;padding:0 16px 14px;border-top:1px solid var(--linje)}
+.kort.oppen .detaljer{display:block}
+.kort .meta{margin-bottom:4px}
 .dold-rad{text-align:center;margin:18px 0}
 .dold-rad button{border:none;background:none;color:var(--mutad);text-decoration:underline;font:inherit;font-size:.88rem;cursor:pointer}
 footer{color:var(--mutad);font-size:.8rem;text-align:center;margin-top:30px}
@@ -132,6 +145,7 @@ const FLIKAR = [
 ];
 let flik = D.jobb.some(arNy) ? 'nya' : 'jobb';
 let visaDolda = false;
+const oppna = new Set();   // vilka kort som är utfällda just nu
 
 // ---- hjälpare ----------------------------------------------------------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -170,10 +184,22 @@ function kort(j){
   const ring = (j.kontakter||[]).map(k =>
     `<a class="ring" href="tel:${esc(k.tel.replace(/[^\d+]/g,''))}">📞 ${esc(k.namn ? k.namn.split(' ')[0] : 'Ring')}</a>`).join('');
   const krav = j.krav || [];
-  return `<article class="kort ${j.hog} ${sokt[j.id]?'sokt':''}">
-    <h3>${esc(j.rubrik)}</h3>
-    <div class="meta">${esc(j.arbetsgivare)}${j.ort?' · '+esc(j.ort):''} · ${sista}</div>
-    <div class="etiketter">${et.join('')}</div>
+  const mj = (j.mjuka||[]).length;
+  const sammanf = hinder.length
+    ? `<span>${hinder.length} hinder – tryck för att se varför</span>`
+    : !krav.length && !mj
+      ? `<span class="oktxt">Inga uttalade krav</span>`
+      : [krav.length ? `<span>${krav.length} krav i annonsen</span>` : '',
+         mj ? `<span class="mjtxt">${mj} du kanske saknar</span>` : ''].filter(Boolean).join(' · ');
+  const oppen = oppna.has(j.id);
+  return `<article class="kort ${j.hog} ${sokt[j.id]?'sokt':''} ${oppen?'oppen':''}">
+    <button class="huvud" data-oppna="${esc(j.id)}" aria-expanded="${oppen}">
+      <h3>${esc(j.rubrik)}</h3>
+      <div class="meta">${esc(j.arbetsgivare)}${j.ort?' · '+esc(j.ort):''} · ${sista}</div>
+      <div class="etiketter">${et.join('')}</div>
+      <div class="sammanfattning">${sammanf}</div>
+    </button>
+    <div class="detaljer">
     ${lista('Varför bortsorterad', hinder, 'hi')}
     ${lista('Det du kanske saknar', j.mjuka, 'mj')}
     ${lista('Krav enligt annonsen', krav.slice(0,5))}
@@ -187,6 +213,7 @@ function kort(j){
       <a class="liten" href="${esc(j.url)}" target="_blank" rel="noopener">Hela annonsen</a>
       <button class="sokt-knapp ${sokt[j.id]?'på':''}" data-sokt="${esc(j.id)}">${sokt[j.id]?'✓ Sökt':'Har sökt'}</button>
       ${j.hog!=='bort' ? `<button class="liten" data-dolj="${esc(j.id)}">${dolt[j.id]?'Visa igen':'Dölj'}</button>`:''}
+    </div>
     </div>
   </article>`;
 }
@@ -226,6 +253,9 @@ function rita(){
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.oppna){ const id=t.dataset.oppna, k=t.closest('.kort');
+    if (oppna.has(id)) oppna.delete(id); else oppna.add(id);
+    k.classList.toggle('oppen', oppna.has(id)); t.setAttribute('aria-expanded', oppna.has(id)); return; }
   if (t.dataset.flik){ flik = t.dataset.flik; window.scrollTo({top:0}); rita(); return; }
   if (t.dataset.sokt){ const id=t.dataset.sokt;
     if (sokt[id]) delete sokt[id]; else sokt[id] = new Date().toISOString().slice(0,10);
