@@ -2,7 +2,12 @@ name: Uppdatera jobblistan
 
 on:
   schedule:
-    - cron: "15 4 * * *"   # 05:15 svensk vintertid / 06:15 sommartid
+    - cron: "15 4 * * *"   # morgon: 05:15 svensk vintertid / 06:15 sommartid
+    # Eftermiddag kl 14 svensk tid. GitHub räknar bara i UTC, så båda
+    # kandidaterna schemaläggs och "tid"-steget nedan kör bara den som
+    # faktiskt är 14 i Sverige (13 UTC på vintern, 12 UTC på sommaren).
+    - cron: "0 12 * * *"
+    - cron: "0 13 * * *"
   workflow_dispatch:        # kan köras för hand under Actions-fliken
   push:
     branches: [main]
@@ -20,15 +25,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Rätt tid i Sverige?
+        id: tid
+        env:
+          SCHEMA: ${{ github.event.schedule }}
+        run: |
+          timme=$(TZ=Europe/Stockholm date +%H)
+          echo "Svensk tid: $(TZ=Europe/Stockholm date +%H:%M), schema: ${SCHEMA:-inget}"
+          # Eftermiddagsschemana körs bara när klockan är 14 i Sverige
+          # (GitHub kan starta några minuter sent, därför timme och inte minut).
+          if [ "$SCHEMA" = "0 12 * * *" ] || [ "$SCHEMA" = "0 13 * * *" ]; then
+            if [ "$timme" != "14" ]; then
+              echo "Inte 14 i Sverige just nu – hoppar över."
+              echo "kor=nej" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "kor=ja" >> "$GITHUB_OUTPUT"
+      - if: steps.tid.outputs.kor == 'ja'
+        uses: actions/checkout@v4
+      - if: steps.tid.outputs.kor == 'ja'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
-      - run: python jobbsok.py --ut docs
-      # Committen varje natt håller också repot "aktivt", så att GitHub
+      - if: steps.tid.outputs.kor == 'ja'
+        run: pip install requests
+      - if: steps.tid.outputs.kor == 'ja'
+        run: python jobbsok.py --ut docs
+      # Committen varje dag håller också repot "aktivt", så att GitHub
       # inte stänger av schemat efter 60 dagar.
       - name: Spara och publicera
+        if: steps.tid.outputs.kor == 'ja'
         run: |
           git config user.name "jobbsok-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
