@@ -77,7 +77,7 @@ HINDER = [
         r"eftergymnasial|högskole(utbildning|examen|ingenjör|poäng)|"
         r"universitets(utbildning|examen)|kandidatexamen|masterexamen|"
         r"magisterexamen|civilingenjör|yrkeshögskol|\bYH-|akademisk examen|"
-        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in|utbildad\s+(?:socionom|socialpedagog|beteendevetare)|likv\u00e4rdig relevant utbildning",
+        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in|utbildad\s+(?:socionom|socialpedagog|beteendevetare)|likvärdig relevant utbildning",
         re.I)),
     ("Legitimation/behörighet", re.compile(
         r"legitimation|legitimerad|behörighet att|lärarexamen|"
