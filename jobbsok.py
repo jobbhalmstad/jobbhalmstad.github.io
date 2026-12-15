@@ -54,21 +54,26 @@ RUBRIK_BORT = re.compile(
 )
 
 # Kockjobb sorteras bort med eget skäl (köksbiträde påverkas inte)
-KOCK = re.compile(r"kock(ar|en)?\b", re.I)
+KOCK = re.compile(r"(?<!hjälp[pa]\s)kock(ar|en)?\b", re.I)
 
 # ---------------------------------------------------------------- mönster ---
 # Hårda hinder: saknas helt och går inte att "lära sig på jobbet".
+# Gymnasieexamen även i strukturerade fält (must_have).
+HINDER_GYM = re.compile(
+    r"gymnasie(examen|utbildning|kompetens|betyg|nivå)|avslutad gymnasie|"
+    r"gymnasie\s*-?\s*examen|"
+    r"gymnasie\s*-\s*|"
+    r"fullständiga? gymnasie|slutbetyg|high school diploma", re.I)
+
 HINDER = [
     ("Körkort", re.compile(
         r"körkort|driver'?s? licen[cs]e|driving licen[cs]e", re.I)),
-    ("Gymnasieexamen", re.compile(
-        r"gymnasie(examen|utbildning|kompetens|betyg|nivå)|avslutad gymnasie|"
-        r"fullständiga? gymnasie|slutbetyg|high school diploma", re.I)),
+    ("Gymnasieexamen", HINDER_GYM),
     ("Högskola/eftergymnasial utbildning", re.compile(
         r"eftergymnasial|högskole(utbildning|examen|ingenjör|poäng)|"
         r"universitets(utbildning|examen)|kandidatexamen|masterexamen|"
         r"magisterexamen|civilingenjör|yrkeshögskol|\bYH-|akademisk examen|"
-        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in",
+        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in|utbildad socionom|socialpedagog|beteendevetare|likvärdig relevant utbildning",
         re.I)),
     ("Legitimation/behörighet", re.compile(
         r"legitimation|legitimerad|behörighet att|lärarexamen|"
@@ -77,11 +82,11 @@ HINDER = [
         re.I)),
     ("Certifikat/yrkesbevis", re.compile(
         r"\bYKB\b|yrkeskompetensbevis|truckkort|truckbehörighet|"
-        r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|"
-        r"elbehörighet|auktorisation|säkerhetsprövning", re.I)),
+        r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|studerar\s+(?:minst\s+)?\d+\s*%|"
+        r"elbehörighet|auktorisation|säkerhetsprövning|förarintyg|fiskerekort|kustskepparintyg|nautisk kompetens", re.I)),
     ("Flera års erfarenhet", re.compile(
         # "minst 2 år" räknas bara när det gäller erfarenhet ("minst 18 år" = ålder)
-        r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?\b(?=[^.]*(erfaren|anställ|arbetat|som\s))|flerårig|"
+        r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?\b(?=[^.]*(erfaren|anställ|arbetat|yrkesvana|som\s))|flera\s+års?\s+erfarenhet|några\s+års?\s+erfarenhet|flerårig|"
         r"\d+\+?\s*års?\s+(dokumenterad\s+|relevant\s+|tidigare\s+)?"
         r"(erfarenhet|yrkeserfarenhet|arbetslivserfarenhet)|"
         r"several years|\d+\+?\s*years", re.I)),
@@ -92,7 +97,8 @@ HINDER = [
 ERFARENHET = re.compile(
     r"(tidigare |relevant |dokumenterad )?(yrkes|arbetslivs)?erfarenhet "
     r"(av|från|inom|som|med)|tidigare (arbete|erfarenhet)|"
-    r"yrkeserfarenhet|experience (in|with|of|as)", re.I)
+    r"yrkeserfarenhet|experience (in|with|of|as)|"
+    r"erfarenhet[^.]{0,40}\bkrav\b|\bkrav\b[^.]{0,40}erfarenhet", re.I)
 
 # Säger att raden INTE är ett krav.
 EJ_KRAV = re.compile(
@@ -309,7 +315,11 @@ def analysera(a: dict) -> dict:
         lagg_hinder("Egen bil", "Tillgång till egen bil (ikryssat i annonsen)")
     mh = a.get("must_have") or {}
     for e in (mh.get("education") or []) + (mh.get("education_level") or []):
-        lagg_hinder("Högskola/eftergymnasial utbildning", f"Utbildning: {e['label']}")
+        lab = e["label"]
+        if HINDER_GYM.search(lab):
+            lagg_hinder("Gymnasieexamen", f"Utbildning: {lab}")
+        else:
+            lagg_hinder("Högskola/eftergymnasial utbildning", f"Utbildning: {lab}")
     for e in mh.get("work_experiences") or []:
         mjuka.append(f"Erfarenhet som {e['label'].lower()}")
 
@@ -327,7 +337,10 @@ def analysera(a: dict) -> dict:
                 lage = "annat"
                 continue
 
-        merit = lage == "merit" or bool(EJ_KRAV.search(rad))
+        # "gärna" efter komma är ett tillägg, inte mjukgöring av kravet.
+        delar_med_garna = [d for d in rad.split(",") if "gärna" not in d.lower()]
+        rad_utan_garna_tillagg = ", ".join(delar_med_garna) if delar_med_garna else rad
+        merit = lage == "merit" or bool(EJ_KRAV.search(rad_utan_garna_tillagg))
         kravlik = lage == "krav" or bool(KRAVSIGNAL.search(rad))
 
         if merit:
@@ -356,9 +369,10 @@ def analysera(a: dict) -> dict:
 
     rubrik = a.get("headline") or ""
     yrke = (a.get("occupation") or {}).get("label") or ""
+    text = f"{rubrik} {(a.get('description') or {}).get('text', '')}"
     if m := (RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(yrke)):
         lagg_hinder("Yrke som kräver utbildning", f"{rubrik} ({yrke})")
-    if KOCK.search(rubrik) or KOCK.search(yrke):
+    if KOCK.search(rubrik) or KOCK.search(yrke) or KOCK.search(text):
         lagg_hinder("Kockjobb", "Kräver kockutbildning eller erfarenhet som kock")
 
     def hog_av(hinder_kvar: dict) -> str:
@@ -381,7 +395,6 @@ def analysera(a: dict) -> dict:
     if "Körkort" in hinder and hog_av({k: v for k, v in hinder.items() if k != "Körkort"}) in ("passar", "nastan"):
         utan_korkort = "tungt" if tungt else "B"
 
-    text = f"{rubrik} {(a.get('description') or {}).get('text', '')}"
     dur = ((a.get("duration") or {}).get("label") or "")
     ad = a.get("application_details") or {}
     kontakter = [
