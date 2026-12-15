@@ -104,6 +104,27 @@ def test_minst_18_ar_ar_alder_inte_bort():
     assert "Flera års erfarenhet" not in res["hinder"]
 
 
+def test_flera_ars_erfarenhet_ar_ett_krav_bort():
+    res = jobbsok.analysera(annons("Produktionsmedarbetare",
+                                   "Flera års erfarenhet är ett krav."))
+    assert res["hog"] == "bort"
+    assert "Flera års erfarenhet" in res["hinder"]
+
+
+def test_nagra_ars_erfarenhet_bort():
+    res = jobbsok.analysera(annons("Produktionsmedarbetare",
+                                   "Vi söker dig som har några års erfarenhet från produktion eller industri."))
+    assert res["hog"] == "bort"
+    assert "Flera års erfarenhet" in res["hinder"]
+
+
+def test_minst_tva_ars_yrkesvana_bort():
+    res = jobbsok.analysera(annons("Kypare",
+                                   "Vi söker dig som har minst två års yrkesvana från servering."))
+    assert res["hog"] == "bort"
+    assert "Flera års erfarenhet" in res["hinder"]
+
+
 def test_mjuk_erfarenhet_under_kravrubrik_nastan():
     res = jobbsok.analysera(annons("Kassapersonal", "Krav:\nErfarenhet av kundservice."))
     assert res["hog"] == "nastan"
@@ -116,8 +137,6 @@ def test_erfarenhet_av_kassa_ar_ett_krav_bort():
     assert "Erfarenhet är ett krav" in res["hinder"]
 
 
-@pytest.mark.xfail(reason="Naken meningen matchar varken ERFARENHET- eller "
-    "HINDER-mönstret, så filtret ger 'passar' i stället för 'bort'.")
 def test_naken_erfarenhet_ar_ett_krav_bort():
     res = jobbsok.analysera(annons("Kassapersonal", "Erfarenhet är ett krav."))
     assert res["hog"] == "bort"
@@ -177,9 +196,6 @@ def test_must_have_education_strukturerat_bort():
     assert res["hog"] == "bort"
 
 
-@pytest.mark.xfail(reason="Kategoriseringsfel i jobbsok.py: must_have-utbildning "
-    "hamnar alltid under 'Högskola/eftergymnasial utbildning' oavsett label, "
-    "även när det är 'Gymnasieexamen'.")
 def test_must_have_gymnasieexamen_far_egen_kategori():
     res = jobbsok.analysera(annons("Lagerarbetare", "Stort team, roliga kollegor.",
                                    must_have={"education": [{"label": "Gymnasieexamen"}]}))
@@ -191,3 +207,105 @@ def test_meritrubrik_med_erfarenhet_ar_passar():
                                    "Meriterande:\nErfarenhet av kassa."))
     assert res["hog"] == "passar"
     assert res["hinder"] == {}
+
+
+# --- Flera års erfarenhet, gymnasieexamen och yrkesutbildning ------------
+
+def test_gymnasie_eller_yrkesutbildning_bort():
+    res = jobbsok.analysera(annons("Undersköterska", "Har gymnasie- eller yrkesutbildning."))
+    assert res["hog"] == "bort"
+    assert "Yrke som kräver utbildning" in res["hinder"]
+
+
+def test_gymnasieutbildning_med_garna_efter_krav_bort():
+    # "gärna" här tillägger bara något efter kravet - raden ska inte bli merit.
+    res = jobbsok.analysera(annons("Vårdbiträde",
+                                   "Gymnasieutbildning inom vård och omsorg, gärna med inriktning mot funktionsnedsättning"))
+    assert res["hog"] == "bort"
+    assert "Gymnasieexamen" in res["hinder"]
+
+
+def test_garna_korkort_ar_inte_bort():
+    # Negativt test med triggerordet "körkort" - "gärna" FÖRE kravet gör raden till merit.
+    res = jobbsok.analysera(annons("Budsarbetare", "Gärna körkort."))
+    assert res["hog"] != "bort"
+    assert "Körkort" not in res["hinder"]
+
+
+def test_korkort_garna_ar_inte_bort():
+    # Negativt test med triggerordet "körkort" - "gärna" EFTER kravet gör raden till merit.
+    res = jobbsok.analysera(annons("Budsarbetare", "Körkort gärna."))
+    assert res["hog"] != "bort"
+    assert "Körkort" not in res["hinder"]
+
+
+def test_socionom_likvardig_utbildning_bort():
+    res = jobbsok.analysera(annons("Stödpedagog",
+                                   "Är utbildad socionom, socialpedagog, beteendevetare eller har likvärdig relevant utbildning"))
+    assert res["hog"] == "bort"
+    assert "Högskola/eftergymnasial utbildning" in res["hinder"]
+
+
+def test_forarintyg_kustskepparintyg_bort():
+    res = jobbsok.analysera(annons("Båtkaptensförare",
+                                   "Har Förarintyg, Kustskepparintyg eller motsvarande nautisk kompetens."))
+    assert res["hog"] == "bort"
+    assert "Certifikat/yrkesbevis" in res["hinder"]
+
+
+def test_studerar_50_procent_bort():
+    res = jobbsok.analysera(annons("Kafébiträde", "Studerar minst 50 % vid Högskolan i Halmstad."))
+    assert res["hog"] == "bort"
+    assert "Kräver att man studerar" in res["hinder"]
+    assert "Certifikat/yrkesbevis" not in res["hinder"]
+
+
+# --- Kock i texten ---------------------------------------------------------
+
+def test_soker_kock_i_texten_bort():
+    res = jobbsok.analysera(annons("Restaurangbiträde",
+                                   "ElVIS AB söker 2 ASIAT KOCK MED ERFARENHET"))
+    assert res["hog"] == "bort"
+    assert "Kockjobb" in res["hinder"]
+
+
+def test_hjalpa_kocken_i_texten_ar_inte_bort():
+    # Negativt test med triggerordet "kock" - "hjälpa kocken" är inte ett kockjobb.
+    res = jobbsok.analysera(annons("Kypare", "Hjälpa kocken i köket."))
+    assert res["hog"] != "bort"
+    assert "Kockjobb" not in res["hinder"]
+
+
+def test_fiskerekort_ar_inte_längre_hinder():
+    res = jobbsok.analysera(annons("Fiskelärare", "Krav: fiskerekort."))
+    assert "Certifikat/yrkesbevis" not in res["hinder"]
+
+
+def test_socialpedagoger_i_team_ar_inte_bort():
+    # Negativt test: "socialpedagog" utan "utbildad" före ska inte ge bort.
+    res = jobbsok.analysera(annons("Stödpedagog", "Du jobbar i team med socialpedagoger."))
+    assert res["hog"] != "bort"
+    assert "Högskola/eftergymnasial utbildning" not in res["hinder"]
+
+
+# --- Kock i text: bara när annonsen själv söker kock ---
+
+def test_arbetat_som_kock_under_meriterande_ar_inte_bort():
+    res = jobbsok.analysera(annons("Restaurangbiträde",
+                                   "Meriterande:\nArbetat som kock."))
+    assert "Kockjobb" not in res["hinder"]
+
+
+def test_jobba_nara_kockar_ar_inte_bort():
+    res = jobbsok.analysera(annons("Kypare",
+                                   "Du kommer att jobba nära våra kockar."))
+    assert "Kockjobb" not in res["hinder"]
+
+
+# --- gärna i första ledet gör hela raden till merit ---
+
+def test_garna_i_forsta_ledet_ar_merit_inte_krav():
+    res = jobbsok.analysera(annons("Barnvakt",
+                                   "Gärna har erfarenhet av barn med NPF, exempelvis ADHD, autism eller IF"))
+    assert res["hinder"] == {}
+    assert res["hog"] != "bort"
