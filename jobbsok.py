@@ -55,6 +55,10 @@ RUBRIK_BORT = re.compile(
 
 # Kockjobb sorteras bort med eget skäl (köksbiträde påverkas inte)
 KOCK = re.compile(r"(?<!hjälp[pa]\s)kock(ar|en)?\b", re.I)
+# I brödtext krävs att annonsen själv söker en kock i samma
+# mening, så att "Arbetat som kock" under Meriterande inte räknas.
+KOCK_SOKER = re.compile(
+    r"(söker|sökes|ansöker|ansökes|behövs|behöver|tillträde|ser vi|vill ha)[^.!?]{0,40}\bkock(ar|en)?\b", re.I)
 
 # ---------------------------------------------------------------- mönster ---
 # Hårda hinder: saknas helt och går inte att "lära sig på jobbet".
@@ -73,7 +77,7 @@ HINDER = [
         r"eftergymnasial|högskole(utbildning|examen|ingenjör|poäng)|"
         r"universitets(utbildning|examen)|kandidatexamen|masterexamen|"
         r"magisterexamen|civilingenjör|yrkeshögskol|\bYH-|akademisk examen|"
-        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in|utbildad socionom|socialpedagog|beteendevetare|likvärdig relevant utbildning",
+        r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in|utbildad\s+(?:socionom|socialpedagog|beteendevetare)|likv\u00e4rdig relevant utbildning",
         re.I)),
     ("Legitimation/behörighet", re.compile(
         r"legitimation|legitimerad|behörighet att|lärarexamen|"
@@ -82,8 +86,8 @@ HINDER = [
         re.I)),
     ("Certifikat/yrkesbevis", re.compile(
         r"\bYKB\b|yrkeskompetensbevis|truckkort|truckbehörighet|"
-        r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|studerar\s+(?:minst\s+)?\d+\s*%|"
-        r"elbehörighet|auktorisation|säkerhetsprövning|förarintyg|fiskerekort|kustskepparintyg|nautisk kompetens", re.I)),
+        r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|"
+        r"elbehörighet|auktorisation|säkerhetsprövning|förarintyg|kustskepparintyg|nautisk kompetens", re.I)),
     ("Flera års erfarenhet", re.compile(
         # "minst 2 år" räknas bara när det gäller erfarenhet ("minst 18 år" = ålder)
         r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?\b(?=[^.]*(erfaren|anställ|arbetat|yrkesvana|som\s))|flera\s+års?\s+erfarenhet|några\s+års?\s+erfarenhet|flerårig|"
@@ -91,6 +95,7 @@ HINDER = [
         r"(erfarenhet|yrkeserfarenhet|arbetslivserfarenhet)|"
         r"several years|\d+\+?\s*years", re.I)),
     ("Egen bil", re.compile(r"tillgång till (egen )?bil|egen bil", re.I)),
+    ("Kräver att man studerar", re.compile(r"studerar\s+(?:minst\s+)?\d+\s*%", re.I)),
 ]
 
 # Mjukt glapp: kan gå ändå, särskilt för extra-/sommarjobb.
@@ -337,9 +342,10 @@ def analysera(a: dict) -> dict:
                 lage = "annat"
                 continue
 
-        # "gärna" efter komma är ett tillägg, inte mjukgöring av kravet.
-        delar_med_garna = [d for d in rad.split(",") if "gärna" not in d.lower()]
-        rad_utan_garna_tillagg = ", ".join(delar_med_garna) if delar_med_garna else rad
+        # "gärna" efter det första kommat är ett tillägg som får
+        # strykas; står "gärna" i första ledet är hela raden merit.
+        forsta, _, rest = rad.partition(",")
+        rad_utan_garna_tillagg = forsta if "gärna" in rest.lower() else rad
         merit = lage == "merit" or bool(EJ_KRAV.search(rad_utan_garna_tillagg))
         kravlik = lage == "krav" or bool(KRAVSIGNAL.search(rad))
 
@@ -372,7 +378,7 @@ def analysera(a: dict) -> dict:
     text = f"{rubrik} {(a.get('description') or {}).get('text', '')}"
     if m := (RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(yrke)):
         lagg_hinder("Yrke som kräver utbildning", f"{rubrik} ({yrke})")
-    if KOCK.search(rubrik) or KOCK.search(yrke) or KOCK.search(text):
+    if KOCK.search(rubrik) or KOCK.search(yrke) or KOCK_SOKER.search(text):
         lagg_hinder("Kockjobb", "Kräver kockutbildning eller erfarenhet som kock")
 
     def hog_av(hinder_kvar: dict) -> str:

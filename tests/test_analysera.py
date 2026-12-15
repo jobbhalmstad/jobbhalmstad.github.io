@@ -256,7 +256,8 @@ def test_forarintyg_kustskepparintyg_bort():
 def test_studerar_50_procent_bort():
     res = jobbsok.analysera(annons("Kafébiträde", "Studerar minst 50 % vid Högskolan i Halmstad."))
     assert res["hog"] == "bort"
-    assert "Certifikat/yrkesbevis" in res["hinder"]
+    assert "Kräver att man studerar" in res["hinder"]
+    assert "Certifikat/yrkesbevis" not in res["hinder"]
 
 
 # --- Kock i texten ---------------------------------------------------------
@@ -273,3 +274,38 @@ def test_hjalpa_kocken_i_texten_ar_inte_bort():
     res = jobbsok.analysera(annons("Kypare", "Hjälpa kocken i köket."))
     assert res["hog"] != "bort"
     assert "Kockjobb" not in res["hinder"]
+
+
+def test_fiskerekort_ar_inte_längre_hinder():
+    res = jobbsok.analysera(annons("Fiskelärare", "Krav: fiskerekort."))
+    assert "Certifikat/yrkesbevis" not in res["hinder"]
+
+
+def test_socialpedagoger_i_team_ar_inte_bort():
+    # Negativt test: "socialpedagog" utan "utbildad" före ska inte ge bort.
+    res = jobbsok.analysera(annons("Stödpedagog", "Du jobbar i team med socialpedagoger."))
+    assert res["hog"] != "bort"
+    assert "Högskola/eftergymnasial utbildning" not in res["hinder"]
+
+
+# --- Kock i text: bara när annonsen själv söker kock ---
+
+def test_arbetat_som_kock_under_meriterande_ar_inte_bort():
+    res = jobbsok.analysera(annons("Restaurangbiträde",
+                                   "Meriterande:\nArbetat som kock."))
+    assert "Kockjobb" not in res["hinder"]
+
+
+def test_jobba_nara_kockar_ar_inte_bort():
+    res = jobbsok.analysera(annons("Kypare",
+                                   "Du kommer att jobba nära våra kockar."))
+    assert "Kockjobb" not in res["hinder"]
+
+
+# --- gärna i första ledet gör hela raden till merit ---
+
+def test_garna_i_forsta_ledet_ar_merit_inte_krav():
+    res = jobbsok.analysera(annons("Barnvakt",
+                                   "Gärna har erfarenhet av barn med NPF, exempelvis ADHD, autism eller IF"))
+    assert res["hinder"] == {}
+    assert res["hog"] != "bort"
