@@ -194,9 +194,9 @@ def hamta(kommunkoder: list[str]) -> list[dict]:
 # Halmstads kommun annonserar i Varbi. Det mesta går även till Platsbanken,
 # men stående annonser (timvikarier, intresseanmälningar) gör det inte.
 # Vi läser kommunens offentliga jobblista och hämtar bara de annonser som
-# saknas i Platsbanken — ett fåtal sidor per natt, med paus emellan.
+# saknas i Platsbanken — ett fåtal sidor per körning, med paus emellan.
 VARBI = "https://halmstad.varbi.com"
-UA = {"User-Agent": "Mozilla/5.0 (jobbsok-halmstad; liten jobbsokarhjalp, en korning per natt)"}
+UA = {"User-Agent": "Mozilla/5.0 (jobbsok-halmstad; liten jobbsokarhjalp, nagra korningar per dygn)"}
 
 
 def html_till_text(s: str) -> str:
