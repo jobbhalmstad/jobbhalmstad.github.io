@@ -123,6 +123,10 @@ EJ_KRAV = re.compile(
     r"dela med (dig|sig) av|din erfarenhet|dina erfarenheter|bygga .*erfarenhet|"
     r"få erfarenhet|värdefull erfarenhet", re.I)
 
+# "Minst 18 år (Undantag för dig som läser vårdprogrammet ...)" är en lättnad för
+# några få, inte ett krav. Parentesen kan löpa över flera rader.
+UNDANTAG = re.compile(r"\s*\(\s*undantag\b[^()]{0,400}\)", re.I)
+
 # Rubrikrader som byter "läge" i texten.
 RUBRIK_MERIT = re.compile(r"meriterande|önskvärt|plus om|bonus|nice to have", re.I)
 RUBRIK_KRAV = re.compile(
@@ -361,7 +365,7 @@ def varbi_id(a: dict) -> set[str]:
 # ------------------------------------------------------------- analys -----
 def rader(text: str) -> list[str]:
     ut = []
-    for rad in (text or "").splitlines():
+    for rad in UNDANTAG.sub("", text or "").splitlines():
         rad = rad.strip(" \t•·*-–—")
         if not rad:
             continue

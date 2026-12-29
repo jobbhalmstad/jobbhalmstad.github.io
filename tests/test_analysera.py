@@ -376,3 +376,18 @@ def test_flera_orter_visar_halmstad():
 
 def test_vd_ar_bort():
     assert jobbsok.analysera(annons("VD till X", "Säkerhetsprövning görs."))["hog"] == "bort"
+
+
+def test_undantag_inom_parentes_ar_inte_krav():
+    text = ("Krav:\nDu ska ha fyllt 18 år (Undantag kan endast göras under\nsommaren för dig som läser "
+            "vård- och omsorgsprogrammet termin 4 och har fyllt 17 år. Ålderskravet utgår ifrån AFS 2023:2).\n"
+            "Du ska ha goda kunskaper i svenska.")
+    res = jobbsok.analysera(annons("Timavlönad vikarie", text))
+    assert res["hinder"] == {}
+    assert res["krav"] == ["Du ska ha fyllt 18 år.", "Du ska ha goda kunskaper i svenska."]
+
+
+@pytest.mark.parametrize("rad", ["B-körkort (inga undantag).", "Vana (B-körkort krävs, inga undantag).",
+                                 "Fyllt 18 år (undantag kan göras) och B-körkort."])
+def test_krav_intill_undantag_finns_kvar(rad):
+    assert "Körkort" in jobbsok.analysera(annons("Vikarie", "Krav:\n" + rad))["hinder"]
