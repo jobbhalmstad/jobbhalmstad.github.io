@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jobb {{ORTER}}</title>
-<meta name="theme-color" content="#0f3a5a">
+<meta name="theme-color" content="#cde3f2">
+<meta name="darkreader-lock"><!-- sidan har ett eget mörkt läge -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -12,23 +13,37 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jobb">
 <meta name="robots" content="noindex">
+<script>
+// Ljust eller mörkt: följer telefonen tills man väljer själv med knappen i sidhuvudet
+const morkTelefon = matchMedia('(prefers-color-scheme:dark)');
+const temafarg = () => document.querySelector('meta[name=theme-color]').content = document.documentElement.dataset.lage === 'mork' ? '#0a1a2b' : '#cde3f2';
+function visaLage(){
+  let val = null; try{ val = JSON.parse(localStorage.getItem('jh_lage')) }catch{}
+  document.documentElement.dataset.lage = val === 'mork' || val === 'ljus' ? val : morkTelefon.matches ? 'mork' : 'ljus';
+  temafarg();
+}
+visaLage(); morkTelefon.addEventListener('change', visaLage);
+</script>
 <style>
 :root{
   color-scheme:light;
-  --bg:#f3f8fb; --kort:#fff; --txt:#10212e; --mutad:#4c5d6a; --linje:#d3dce2; --falt:#e6ecf0;
-  --hav:#0f3a5a; --knapp:#0f3a5a; --knapptxt:#fff; --lank:#125a8c;
-  --korall:#c8412a; --pakorall:#fff;
-  --ok:#0b5f4c; --okljus:#d8f0e8; --na:#744c00; --naljus:#ffebbd; --nej:#96291f; --nejljus:#fae0dc;
-  --skugga:0 1px 2px rgba(16,33,46,.08),0 6px 18px rgba(16,33,46,.09);
+  --himmel1:#cde3f2; --himmel2:#fbe3d6; --vatten1:#a8d0e2; --vatten2:#bfdeea; --sand1:#f1e2c6; --sand2:#f8eedb; --klippa:#7f9bb0; --natt:0;
+  --bg:#edf3f8; --kort:#fff; --txt:#1b2d3c; --mutad:#506373; --linje:#d3dfe8; --falt:#e6eef4;
+  --hav:#cde3f2; --havtxt:#17324a; --knapp:#24587f; --knapptxt:#fff; --lank:#24587f;
+  --korall:#ffd5c9; --pakorall:#7c2413;
+  --ok:#1b5e4a; --okljus:#d9f0e6; --na:#6d4a00; --naljus:#fdeec8; --nej:#8f2f27; --nejljus:#fbe0dc;
+  --stapel1:#7fb6d8; --stapel2:#f3a892; --stapel3:#b3c0ca;
+  --skugga:0 1px 2px rgba(27,45,60,.06),0 4px 14px rgba(27,45,60,.07);
 }
-@media (prefers-color-scheme:dark){:root{
+:root[data-lage=mork]{
   color-scheme:dark;
-  --bg:#08121a; --kort:#172733; --txt:#eef4f7; --mutad:#a9bac5; --linje:#2c4050; --falt:#21343f;
-  --hav:#0f3a5a; --knapp:#9fd3f3; --knapptxt:#0a2233; --lank:#8fcaf0;
-  --korall:#ff8d74; --pakorall:#33100a;
-  --ok:#8fe0c6; --okljus:#143f36; --na:#ffd27a; --naljus:#463610; --nej:#ffb0a4; --nejljus:#4b211c;
-  --skugga:0 1px 2px rgba(0,0,0,.4);
-}
+  --himmel1:#0a1a2b; --himmel2:#1d4463; --vatten1:#143d57; --vatten2:#0d2c41; --sand1:#4a4a48; --sand2:#585650; --klippa:#07121d; --natt:1;
+  --bg:#0b151e; --kort:#163049; --txt:#eef4f8; --mutad:#b4c6d4; --linje:#2b4a65; --falt:#24435e;
+  --hav:#143049; --havtxt:#fff; --knapp:#b5daf2; --knapptxt:#0f2a3e; --lank:#b5daf2;
+  --korall:#ffc3b3; --pakorall:#4a150a;
+  --ok:#b3ead6; --okljus:#1c4a43; --na:#fbe0a3; --naljus:#4b4022; --nej:#ffc6be; --nejljus:#58302f;
+  --stapel1:#9fd0ec; --stapel2:#ffbfae; --stapel3:#8497a6;
+  --skugga:0 1px 2px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -41,13 +56,17 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .bredd{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 
 /* sidhuvud: kusten */
-.topp{position:relative;background:var(--hav);color:#fff;overflow:hidden;padding-top:env(safe-area-inset-top)}
+.topp{position:relative;background:var(--hav);color:var(--havtxt);overflow:hidden;padding-top:env(safe-area-inset-top)}
 .topp>svg{position:absolute;inset:0;width:100%;height:100%}
+.topp .fyr{position:absolute;right:64px;bottom:14px;height:112px;width:auto;overflow:visible}
 .topp .bredd{position:relative;padding-top:14px;padding-bottom:42px}
 .topp h1{font-size:clamp(1.6rem,6.5vw,2.4rem);line-height:1.05;letter-spacing:-.025em;font-weight:800;margin:0;text-wrap:balance}
 .topp p{margin:4px 0 0;font-size:1rem}
 .topp p b{font-size:1.2rem}
-.topp .tid{font-size:.86rem;color:#d3e5f0;margin-top:0}
+.topp .tid{font-size:.88rem;color:inherit;margin-top:0}
+.lage{position:absolute;top:10px;right:max(12px,env(safe-area-inset-right));display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:color-mix(in srgb,var(--kort) 60%,transparent);color:var(--havtxt)}
+.lage svg{width:22px;height:22px}
+.lage .sol,[data-lage=mork] .lage .mane{display:none}[data-lage=mork] .lage .sol{display:block}
 
 /* sök + källa */
 .verktyg{position:relative;margin-top:-28px;display:grid;gap:8px}
@@ -62,24 +81,22 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .kallor button.på{background:var(--knapp);color:var(--knapptxt)}
 .kallor-rad p{margin:0 0 5px 2px;font-size:.92rem;font-weight:650;color:var(--mutad)}
 /* filter och sortering */
-.filterknapp{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 14px;text-align:left;border:1px solid var(--linje);border-radius:12px;
-  background:var(--kort);color:var(--txt);font-weight:650}
-.filterknapp span{flex:1}
-.filterknapp small{display:block;font-size:.88rem;font-weight:600;color:var(--lank);line-height:1.3}
-.filterknapp[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-.filter{width:100%}
-.filterruta{display:grid;gap:14px;margin-top:8px;padding:14px;border:1px solid var(--linje);border-radius:14px;background:var(--kort)}
+.filter{display:contents}
+.filterknapp{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--linje);border-radius:999px;background:var(--kort);color:var(--txt);font-weight:650;font-size:.95rem}
+.filterknapp svg{color:var(--lank)}
+.filterknapp[aria-expanded=true]{border-color:var(--lank);box-shadow:inset 0 0 0 1px var(--lank)}
+.valda{flex:1 1 100%;margin:0;font-size:.92rem;font-weight:600;color:var(--lank)}
+.filterruta{flex:1 1 100%;display:grid;gap:14px;padding:14px;border:1px solid var(--linje);border-radius:14px;background:var(--kort)}
 .kryss{display:flex;align-items:center;gap:12px;min-height:46px;font-weight:650;cursor:pointer}
 .kryss input{width:22px;height:22px;margin:0;accent-color:var(--lank)}
 /* vägar till de andra listorna */
 .vagar{display:grid;gap:8px;margin-top:26px}
 .vagar h2{margin:0 0 4px}
-.vag{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;text-align:left;border:1px solid var(--linje);border-left:6px solid var(--c);
+.vag{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;text-align:left;border:1px solid var(--linje);
   border-radius:14px;background:var(--kort);color:var(--txt)}
 .vag span{flex:1;font-weight:700;line-height:1.3}
 .vag small{display:block;font-weight:400;font-size:.92rem;color:var(--mutad)}
 .vag svg{color:var(--lank)}
-.vag.jobb{--c:#0b6b4f}.vag.bort{--c:#55616b}.vag.korkort{--c:#6a3fa0}.vag.bemanning{--c:#0b7285}
 .tillbaka{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--lank);font-weight:700}
 .tillbaka svg{transform:rotate(90deg)}
 .gruppval{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:14px;text-align:left}
@@ -89,23 +106,19 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .gruppval .gi svg{width:19px;height:19px}
 
 /* min profil */
-.profilrad{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 14px;text-align:left;border:1px solid var(--linje);
-  border-radius:14px;background:var(--kort);color:var(--txt)}
-.profilrad>span{flex:1}
-.profilrad b{display:block;font-size:.92rem;line-height:1.3}
-.profilrad small{display:block;font-size:.9rem;color:var(--mutad);line-height:1.35}
-@media(max-width:480px){.profilrad>svg{display:none}}
+.profilrad{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 2px;text-align:left;border:0;background:none;color:var(--txt)}
+.profilrad>span{flex:1;line-height:1.35;font-size:.95rem;color:var(--mutad)}
 .profilrad em{font-style:normal;font-weight:700;color:var(--lank)}
 dialog{width:min(560px,100%);max-width:none;max-height:94dvh;padding:0;border:0;border-radius:22px;background:var(--bg);color:var(--txt);overflow:auto}
 dialog::backdrop{background:rgba(8,24,36,.62)}
 @media(max-width:600px){dialog{width:100%;height:100dvh;max-height:none;margin:0;border-radius:0}}
 dialog form{display:flex;flex-direction:column;min-height:100%}
-.d-topp{background:var(--hav);color:#fff;padding:calc(24px + env(safe-area-inset-top)) 20px 20px}
+.d-topp{background:var(--hav);color:var(--havtxt);padding:calc(24px + env(safe-area-inset-top)) 20px 20px}
 .d-topp h2{margin:0;font-size:1.75rem;line-height:1.1;letter-spacing:-.02em;font-weight:800}
-.d-topp p{margin:8px 0 0;color:#d3e5f0}
+.d-topp p{margin:8px 0 0}
 fieldset{border:0;margin:22px 20px 0;padding:0}
 fieldset[hidden]{display:none}
-.steg{margin:0;font-weight:700;color:#d3e5f0}
+.steg{margin:0;font-weight:700}
 .d-topp p.steg{margin:0 0 4px}
 legend{padding:0 0 10px;font-size:1.15rem;font-weight:750}
 .val{display:grid;gap:8px}
@@ -132,33 +145,36 @@ legend{padding:0 0 10px;font-size:1.15rem;font-weight:750}
 
 /* flikar */
 nav{position:sticky;top:0;z-index:5;background:var(--bg);margin-top:8px;border-bottom:1px solid var(--linje)}
-.flikar{display:flex;gap:6px;padding-top:8px;padding-bottom:8px}
-.flikar button{--c:#125a8c;flex:0 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.5px solid var(--linje);border-color:color-mix(in srgb,var(--c) 38%,var(--kort));background:var(--kort);background:color-mix(in srgb,var(--c) 10%,var(--kort));
-  color:var(--txt);border-radius:999px;padding:0 8px 0 13px;font-weight:650;font-size:.97rem;white-space:nowrap}
-.flikar button svg{width:20px;height:20px;color:var(--c)}
-.flikar .n{min-width:28px;height:28px;line-height:28px;padding:0 8px;border-radius:999px;background:var(--falt);color:var(--mutad);
-  font-size:.86rem;text-align:center;font-variant-numeric:tabular-nums}
-.flikar button.på{background:var(--c);border-color:var(--c);color:#fff}
-.flikar button.på svg{color:#fff}
-.flikar button.på .n,.flikar button.nya.på .n.har{background:#fff;color:#10212e}
+.flikar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px;padding-bottom:8px}
+.flikar button{--c:#125a8c;--ikon:var(--c);display:grid;justify-items:center;align-content:center;gap:1px;min-height:64px;padding:6px 4px;border:1px solid var(--linje);border-radius:16px;
+  background:var(--kort);color:var(--txt);font-weight:650;font-size:.95rem;line-height:1.25}
+.flikar .rad{display:flex;align-items:center;gap:7px}
+.flikar svg{width:26px;height:26px;color:var(--ikon)}
+.flikar .n{font-size:1.12rem;font-weight:800;font-variant-numeric:tabular-nums}
 .flikar .nya{--c:#c03a24}.flikar .jobb{--c:#0b6b4f}.flikar .sokt{--c:#125a8c}
-/* alla tre flikarna ska synas utan att man drar i sidled */
-@media(max-width:480px){.flikar button{flex:1 1 auto;gap:6px;padding:0 6px 0 9px;font-size:.94rem}.flikar button svg{display:none}
-  .flikar .n{min-width:24px;height:24px;line-height:24px;padding:0 6px}}
-@media(prefers-color-scheme:dark){.flikar button{background:color-mix(in srgb,var(--c) 26%,var(--kort))}
-.flikar button svg{color:color-mix(in srgb,var(--c) 45%,#fff)}.flikar button.på{background:var(--c)}}
-.flikar button.nya .n.har{background:var(--korall);color:var(--pakorall)}
+.flikar button.på{background:color-mix(in srgb,var(--c) 15%,#fff);border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+[data-lage=mork] .flikar button{--ikon:color-mix(in srgb,var(--c) 38%,#fff)}
+[data-lage=mork] .flikar button.på{background:color-mix(in srgb,var(--c) 45%,var(--kort));border-color:var(--ikon);box-shadow:inset 0 0 0 1px var(--ikon)}
+@media(min-width:700px){.flikar{grid-template-columns:repeat(3,minmax(0,210px))}}
+.dolt-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* tillbaka till toppen */
+.upp{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;
+  border:1px solid var(--linje);border-radius:999px;background:var(--kort);color:var(--txt);font-weight:650;box-shadow:0 2px 6px rgba(0,0,0,.2),0 8px 24px rgba(0,0,0,.22)}
+.upp[hidden]{display:none}
+.upp svg{transform:rotate(180deg);color:var(--lank)}
 
 /* listhuvud */
 main{min-height:60vh;padding-bottom:56px}
-.info{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:12px 0 12px}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
+.info>div:first-child{flex:1 1 180px}
 .info h2,.under-rubrik{font-size:1.3rem;line-height:1.15;letter-spacing:-.015em;font-weight:800;margin:0}
 .info p{margin:4px 0 0;color:var(--mutad)}
 .under-rubrik{margin:24px 0 10px;font-size:1.2rem}
 #lista>.under-rubrik:first-child{margin-top:4px}
-.lista{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-items:start}
+.lista{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.lista:has(.oppen){align-items:start}   /* annars är korten på samma rad lika höga */
 @media(min-width:860px){.lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-@media(prefers-color-scheme:dark){.kort,.bm-kort{--kort:#173f62}}
 .sortera{position:relative;display:flex;align-items:center;gap:10px;font-weight:650}
 .sortera select{font:inherit;font-weight:650;min-height:46px;padding:0 40px 0 14px;border:1px solid var(--linje);border-radius:12px;background:var(--kort);
   color:var(--txt);-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -169,16 +185,13 @@ main{min-height:60vh;padding-bottom:56px}
 
 /* jobbkort */
 .kort,.bm-kort,.ruta{overflow-wrap:anywhere;background:var(--kort);border:1px solid var(--linje);border-radius:18px;box-shadow:var(--skugga)}
-.kort,.bm-kort{ /* mörkblå kort i båda lägena: egna färger för allt inuti */
-  --kort:#14395a; --txt:#fff; --mutad:#c3d6e4; --linje:#2f5677; --falt:#24507a; --lank:#a5d8f7;
-  --knapp:#a5d8f7; --knapptxt:#0a2233; --korall:#ff8d74; --pakorall:#33100a;
-  --ok:#a5f0d6; --okljus:#0d4a3f; --na:#ffdc92; --naljus:#533f0c; --nej:#ffc2b8; --nejljus:#6a2820;
-  color:var(--txt);border-color:transparent}
 .kort{overflow:hidden}
-.huvud{position:relative;display:grid;grid-template-columns:50px minmax(0,1fr) 40px;min-height:84px}
-.gi{display:grid;place-items:center;background:var(--g);color:#fff}
+.huvud{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 22px;gap:12px;padding:14px 12px 14px 14px}
+.huvud .gi{width:42px;height:42px;border-radius:12px}
+/* yrkesgruppens färg i pastell, samma ton överallt */
+.gi{display:grid;place-items:center;background:color-mix(in srgb,var(--g) 17%,#fff);color:color-mix(in srgb,var(--g) 88%,#000)}
+[data-lage=mork] .gi{background:color-mix(in srgb,var(--g) 30%,#fff);color:color-mix(in srgb,var(--g) 70%,#000)}
 .gi svg{width:25px;height:25px}
-.karna{padding:12px 0 13px 14px}
 .huvud>svg{align-self:center;width:22px;height:22px;color:var(--lank);transition:transform .15s}
 .oppen .huvud>svg{transform:rotate(180deg)}
 .huvud:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
@@ -193,24 +206,27 @@ main{min-height:60vh;padding-bottom:56px}
 .kort h3 button:focus-visible{outline:0}
 .kort h3 button:focus-visible::after{outline:3px solid var(--lank);outline-offset:-3px}
 .topprad{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin:0 0 5px;font-size:.88rem;line-height:1.3;color:var(--mutad)}
-.topprad .e{font-size:.82rem;padding:2px 8px}
+.topprad .e{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;padding:0;background:none}
+.topprad .e::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .nastantxt{margin:0 0 8px}
 .foretag{font-weight:700;font-size:1.05rem;margin:0}
 .tid,.extra{margin:4px 0 0;font-size:.96rem;line-height:1.35;color:var(--mutad)}
 .extra{color:var(--txt);font-weight:600}
 .sista{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-weight:700}
 .fakta dt{font-size:.86rem;line-height:1.3;color:var(--mutad)}
-.kvar{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:750;white-space:nowrap;background:var(--okljus);color:var(--ok)}
+.kvar{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:750;white-space:nowrap;background:var(--falt);color:var(--txt)}
 .kvar.strax{background:var(--naljus);color:var(--na)}
-.kvar.snart{background:var(--nej);color:#4a120b}
+.kvar.snart{background:var(--korall);color:var(--pakorall)}
 .fakta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:14px 0 18px}
 .detaljer>.knappar:not(:last-child){margin:12px 0 18px}
 .fakta dd{margin:1px 0 0;font-weight:650;line-height:1.3;overflow-wrap:break-word}
 .oktxt{margin:0 0 16px;color:var(--ok);font-weight:650}
-/* öppnat kort: hela kortet får yrkesgruppens färg, i mörk ton så att texten går att läsa */
-.kort.oppen{--kort:color-mix(in srgb,var(--g) 66%,#07141f);--linje:color-mix(in srgb,var(--g) 60%,#fff);--falt:rgba(255,255,255,.17);--mutad:#dbe6ee;
-  --knapp:#fff;--knapptxt:#10212e;--lank:#fff;--okljus:rgba(0,0,0,.34);--naljus:rgba(0,0,0,.34);--nejljus:rgba(0,0,0,.34);border-color:var(--linje)}
-.oppen .kvar.snart{background:var(--nej)}
+/* öppnat kort: hela kortet får yrkesgruppens färg, i samma pastell som ikonen */
+.kort.oppen{--kort:color-mix(in srgb,var(--g) 13%,#fff);--linje:color-mix(in srgb,var(--g) 34%,#fff);--falt:rgba(255,255,255,.75);--mutad:#43525f;
+  --knapp:color-mix(in srgb,var(--g) 92%,#000);--lank:color-mix(in srgb,var(--g) 80%,#000);--okljus:rgba(255,255,255,.75);--naljus:rgba(255,255,255,.75);--nejljus:rgba(255,255,255,.75)}
+.kort.oppen .gi{background:#fff}
+[data-lage=mork] .kort.oppen{--kort:color-mix(in srgb,var(--g) 42%,#0e1c29);--linje:color-mix(in srgb,var(--g) 55%,#fff);--falt:rgba(255,255,255,.14);--mutad:#dde7ee;
+  --knapp:color-mix(in srgb,var(--g) 18%,#fff);--knapptxt:#14222d;--lank:#fff;--okljus:rgba(0,0,0,.28);--naljus:rgba(0,0,0,.28);--nejljus:rgba(0,0,0,.28)}
 .detaljer{display:none;padding:16px 18px 18px;border-top:1px solid var(--linje)}
 .oppen .detaljer{display:block}
 .sek{margin-bottom:16px}
@@ -239,7 +255,7 @@ details summary{cursor:pointer;color:var(--lank);font-weight:650;min-height:32px
 .ruta .stort{font-size:clamp(2.6rem,12vw,3.6rem);font-weight:800;line-height:1;letter-spacing:-.03em}
 .ruta p{margin:8px 0 0;max-width:62ch}
 .stapel{display:flex;gap:3px;height:22px;border-radius:7px;overflow:hidden;margin:18px 0 10px}
-.s1{background:var(--lank)}.s2{background:var(--korall)}.s3{background:var(--mutad)}
+.s1{background:var(--stapel1)}.s2{background:var(--stapel2)}.s3{background:var(--stapel3)}
 .forklaring{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:.94rem}
 .forklaring i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .ruta .fin{color:var(--mutad);font-size:.92rem}
@@ -253,41 +269,42 @@ details summary{cursor:pointer;color:var(--lank);font-weight:650;min-height:32px
 .foretag-chip button{border:0;background:var(--kort);color:var(--txt);border-radius:999px;width:36px;height:36px;display:grid;place-items:center}
 .dold-rad{text-align:center;margin:22px 0}
 .varning{background:var(--naljus);color:var(--na);border-radius:12px;padding:12px 16px;font-weight:600}
-footer{border-top:1px solid var(--linje);color:var(--mutad);font-size:.92rem;padding-top:20px;padding-bottom:36px}
+footer{border-top:1px solid var(--linje);color:var(--mutad);font-size:.92rem;padding-top:20px;padding-bottom:84px}
 footer p{max-width:68ch;margin:0 0 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="topp">
-  <svg viewBox="0 0 1200 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3a5a"/><stop offset="1" stop-color="#2f7fa3"/></linearGradient>
-      <linearGradient id="vatten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6286"/><stop offset="1" stop-color="#0f4563"/></linearGradient>
+      <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--himmel1)"/><stop offset="1" style="stop-color:var(--himmel2)"/></linearGradient>
+      <linearGradient id="vatten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--vatten1)"/><stop offset="1" style="stop-color:var(--vatten2)"/></linearGradient>
     </defs>
-    <rect width="1200" height="300" fill="url(#himmel)"/>
-    <circle cx="1000" cy="196" r="44" fill="#ff9a7d"/>
-    <rect y="198" width="1200" height="102" fill="url(#vatten)"/>
-    <path d="M952 208h96M966 218h68M978 228h44" stroke="#ff9a7d" stroke-width="4" stroke-linecap="round" opacity=".75"/>
-    <path d="M0 222q30-7 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0" fill="none" stroke="#5fa6c4" stroke-width="2" opacity=".5"/>
-    <path d="M1066 206q34-20 70-16t64 10v40h-150z" fill="#0b2f47"/>
-    <path d="M1112 194l6-84h20l6 84z" fill="#f4f7f8"/><path d="M1128 110h10l6 84h-16z" fill="#c9d8e0"/>
-    <path d="M1116.300 134h23.400l1.600 22h-26.600zM1113.200 176h29.600l1.200 18h-32z" fill="#c8412a"/>
-    <path d="M1114 104h28v7h-28z" fill="#0b2f47"/><path d="M1119 90h18v14h-18z" fill="#ffe3a8"/><path d="M1116 90l12-11 12 11z" fill="#c8412a"/>
-    <path d="M0 262q160-34 330-14t330 4 300-10 240 6v52h-1200z" fill="#d9c39c"/>
-    <path d="M0 278q200-24 420-8t420-4 360 2v32h-1200z" fill="#ead9b8"/>
-    <path d="M770 252q-4-20-14-30M772 252q0-24 4-36M775 252q6-18 16-26M1160 250q-4-18-12-26M1163 250q1-20 6-30" fill="none" stroke="#6f7a4a" stroke-width="3" stroke-linecap="round"/>
+    <rect width="1200" height="205" fill="url(#himmel)"/>
+    <rect y="204" width="1200" height="96" fill="url(#vatten)"/>
+    <path d="M0 262q160-34 330-14t330 4 300-10 240 6v52h-1200z" style="fill:var(--sand1)"/>
+    <path d="M0 278q200-24 420-8t420-4 360 2v32h-1200z" style="fill:var(--sand2)"/>
   </svg>
   <div class="bredd">
-    <h1>Jobb i {{ORTER}}</h1>
+    <svg class="fyr" viewBox="1052 76 154 170" aria-hidden="true">
+      <linearGradient id="sken" gradientUnits="userSpaceOnUse" x1="820" y1="0" x2="1436" y2="0"><stop offset="0" stop-color="#ffe9bd" stop-opacity="0"/><stop offset=".5" stop-color="#ffe9bd" stop-opacity=".45"/><stop offset="1" stop-color="#ffe9bd" stop-opacity="0"/></linearGradient>
+      <path d="M1128 97L820 60v74zM1128 97l308-37v74z" fill="url(#sken)" style="opacity:var(--natt)"/>
+      <path d="M1054 236q26-32 74-33t78 33q-76 14-152 0z" style="fill:var(--klippa)"/>
+      <path d="M1112 208l6-98h20l6 98z" fill="#fff"/><path d="M1128 110h10l6 98h-16z" fill="#dbe6ee"/>
+      <path d="M1116 138h24l1.600 24h-27.200zM1113.200 184h29.600l1.200 24h-32z" fill="#e58b78"/>
+      <path d="M1114 104h28v7h-28z" fill="#56748c"/><path d="M1119 90h18v14h-18z" fill="#ffe3a8"/><path d="M1116 90l12-12 12 12z" fill="#e58b78"/>
+    </svg>
+    <h1 id="rubrik" tabindex="-1" style="outline:0">Jobb i {{ORTER}}</h1>
     <p><b id="antal"></b> jobb du kan söka</p>
     <p class="tid" id="uppd"></p>
+    <button class="lage" id="lage"><svg class="i mane" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 019.500 4 8.500 8.500 0 1020 14.500z"/></svg><svg class="i sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100"/></svg></button>
   </div>
 </header>
 <div class="bredd verktyg">
   <div class="sokfalt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.500-4.500"/></svg>
     <input class="sok" id="sok" type="search" aria-label="Sök bland jobben" placeholder="Sök lager, café, städ …" autocomplete="off"></div>
-  <button class="profilrad" id="oppna-profil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg><span><b>Jobb för dig med</b><small id="profiltext"></small></span><em>Ändra</em></button>
+  <button class="profilrad" id="oppna-profil"><span id="profiltext"></span><em>Ändra<span class="dolt-text"> dina svar</span></em></button>
   <div id="varning"></div>
 </div>
 <nav id="nav" aria-label="Listor"><div class="flikar bredd" id="flikar"></div></nav>
@@ -295,8 +312,9 @@ footer p{max-width:68ch;margin:0 0 8px}
   <div id="info" class="info"></div>
   <div id="lista"></div>
 </main>
+<button class="upp" id="upp" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Tillbaka till toppen</button>
 <footer><div class="bredd">
-  <p>Annonserna kommer från Platsbanken (Arbetsförmedlingen) och Halmstads kommuns jobbsida och hämtas flera gånger om dagen.</p>
+  <p>De <span id="totalt"></span> annonserna kommer från Platsbanken (Arbetsförmedlingen) och Halmstads kommuns jobbsida och hämtas flera gånger om dagen.</p>
   <p>Kraven läses ut automatiskt, så läs alltid hela annonsen innan du söker.</p>
   <p>Det du markerar sparas bara i den här telefonen.</p></div></footer>
 
@@ -655,7 +673,7 @@ const brattom = j => { const d = dagarKvar(j.sista); return d !== null && d >= 0
 function medSistaChansen(js){
   const nu = js.filter(brattom).sort((a,b) => jmf(a.sista, b.sista) || SORT.match[1](a,b)), sen = js.filter(j => !brattom(j));
   if (flik!=='jobb' || sortering!=='match' || !nu.length) return kortlista(js);
-  return `<h3 class="under-rubrik">Sista chansen – 3 dagar eller mindre<small>${nu.length}</small></h3><div class="lista">${nu.map(kort).join('')}</div>` +
+  return `<h3 class="under-rubrik">Sista chansen<small>${nu.length}</small></h3><div class="lista">${nu.map(kort).join('')}</div>` +
     (sen.length ? `<h3 class="under-rubrik">Fler jobb du kan söka<small>${sen.length}</small></h3>` + kortlista(sen) : '');
 }
 // Sökträffar: det man skrev först, sedan andra jobb i samma yrkesgrupp
@@ -669,8 +687,8 @@ function filterdel(baraSortera=false){
   const valda = [!baraSortera && kalla!=='alla' && kalla, !baraSortera && baraSommar && 'Sommar/vikariat', sortering!=='match' && SORT[sortering][0]].filter(Boolean);
   const kallval = baraSortera || KALLOR.length < 2 ? '' : `<div class="kallor-rad"><p id="kalltext">Visa annonser från</p><div class="kallor" role="group" aria-labelledby="kalltext">${
     ['alla', ...KALLOR].map(k => `<button data-kalla="${esc(k)}" class="${k===kalla?'på':''}" aria-pressed="${k===kalla}">${k==='alla'?'Alla':esc(k)}</button>`).join('')}</div></div>`;
-  return `<div class="filter"><button class="filterknapp" id="filterknapp" aria-expanded="${filterOppen}" aria-controls="filterruta">${ikon('filter')}<span>${baraSortera ? 'Sortering' : 'Filter och sortering'}${
-      valda.length ? `<small>${esc(valda.join(' · '))}</small>` : ''}</span>${ikon('ner')}</button>
+  return `<div class="filter"><button class="filterknapp" id="filterknapp" aria-expanded="${filterOppen}" aria-controls="filterruta">${ikon('filter')}${baraSortera ? 'Sortera' : 'Filter'}</button>
+    ${valda.length ? `<p class="valda">${esc(valda.join(' · '))}</p>` : ''}
     ${filterOppen ? `<div class="filterruta" id="filterruta">${baraSortera ? '' : `<label class="kryss"><input type="checkbox" id="sommarval" ${baraSommar?'checked':''}><span>Bara sommarjobb och vikariat</span></label>`}
       ${kallval}${sortval()}</div>` : ''}</div>`;
 }
@@ -756,7 +774,7 @@ const $ = id => document.getElementById(id);
 function rita(){
   $('flikar').innerHTML = FLIKAR.filter(f => HUVUDFLIKAR.includes(f.id)).map(f => {
     const n = D.jobb.filter(j => iLista(f, j)).length + (f.id === 'sokt' ? soktaBorta().length : 0);
-    return `<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}" ${f.id===flik?'aria-current="true"':''}>${ikon(f.id)}${f.namn}<span class="n ${n?'har':''}">${n}</span></button>`;
+    return `<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}" ${f.id===flik?'aria-current="true"':''}><span class="rad">${ikon(f.id)}<span class="n">${n}</span></span>${f.namn}</button>`;
   }).join('');
 
   const q = $('sok').value.trim();
@@ -823,6 +841,20 @@ document.addEventListener('click', e => {
   if (t.id==='kvittera'){ kvitt = Date.now(); lagra.skriv('kvitt', kvitt); flik='jobb'; rita(); return; }
   if (t.id==='dolda'){ visaDolda = !visaDolda; rita(); }
 });
+// ---- ljust/mörkt och tillbaka till toppen ---------------------------------
+const lageText = () => $('lage').setAttribute('aria-label', document.documentElement.dataset.lage==='mork' ? 'Byt till ljust läge' : 'Byt till mörkt läge');
+$('lage').addEventListener('click', () => {
+  const nytt = document.documentElement.dataset.lage==='mork' ? 'ljus' : 'mork';
+  // Väljer man samma som telefonen har följer sidan telefonen igen
+  lagra.skriv('lage', (nytt==='mork') === morkTelefon.matches ? null : nytt); document.documentElement.dataset.lage = nytt; temafarg(); lageText();
+});
+morkTelefon.addEventListener('change', lageText); lageText();
+const visaUpp = () => { $('upp').hidden = scrollY < 700; };
+addEventListener('scroll', visaUpp, {passive:true}); visaUpp();
+$('upp').addEventListener('click', () => {
+  $('rubrik').focus({preventScroll:true});
+  scrollTo({top:0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+});
 $('sok').addEventListener('input', () => { if (flik==='bemanning') flik = 'jobb'; rita(); });
 $('info').addEventListener('change', e => {
   if (e.target.id==='sommarval'){ baraSommar = e.target.checked; rita(); $('sommarval')?.focus({preventScroll:true}); return; }
@@ -832,8 +864,9 @@ $('info').addEventListener('change', e => {
 
 // ---- rubrik + varning om gammal data -----------------------------------
 const upp = new Date(D.uppdaterad);
-$('uppd').textContent = `av ${D.jobb.length} annonser · uppdaterad ` +
+$('uppd').textContent = 'Uppdaterad ' +
   upp.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+$('totalt').textContent = D.jobb.length;
 if (NU - upp > 2*DAG)
   $('varning').innerHTML = `<div class="varning">Listan har inte uppdaterats sedan ${upp.toLocaleDateString('sv-SE')}. Kolla <a href="https://arbetsformedlingen.se/platsbanken/">Platsbanken</a> så länge.</div>`;
 
@@ -843,7 +876,7 @@ function ritaProfil(){
   const p = profil || INGEN_PROFIL, omr = GRUPPER.filter(g => p.omr.includes(g[0])).map(g => g[1]).join(', ');
   $('profiltext').textContent = [PROFILTEXT[p.utb] + (omr ? ` (${omr})` : ''),
     {nej:'inget körkort', B:'B-körkort', tungt:'tungt körkort'}[p.kk],
-    p.erf && 'yrkeserfarenhet', p.bil && 'bil', p.truck && 'truckkort', p.stud && 'studerar'].filter(Boolean).join(' · ');
+    p.erf && 'yrkeserfarenhet', p.bil && 'bil', p.truck && 'truckkort', p.stud && 'studerar'].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase());
   $('antal').textContent = D.jobb.filter(bra).length;
 }
 $('omraden').innerHTML = GRUPPER.filter(g => g[0]!=='ovrigt').map(g =>
