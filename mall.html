@@ -320,6 +320,7 @@ footer p{max-width:68ch;margin:0 0 8px}
     <label><input type="checkbox" name="bil"><span>Jag har tillgång till bil</span></label>
     <label><input type="checkbox" name="truck"><span>Jag har truckkort</span></label>
     <label><input type="checkbox" name="stud"><span>Jag studerar just nu</span></label>
+    <label><input type="checkbox" name="inget"><span>Inget av ovanstående</span></label>
   </div></fieldset>
   <p class="fin-not">Svaren sparas bara i den här telefonen. Du kan ändra dem när du vill.</p>
   <div class="d-fot"><button id="spara-profil" value="spara" disabled>Nästa</button>
@@ -856,8 +857,9 @@ const FRAGOR = {
   utb: ['Vilken utbildning har du?', 'Svara på några frågor så visar vi jobben som passar dig.'],
   omr: ['Inom vilket område?', 'Du kan välja flera.'],
   kk:  ['Har du körkort?', 'Många jobb kräver körkort. Vi sorterar åt dig.'],
-  mer: ['Stämmer något av det här?', 'Kryssa i det som stämmer. Du kan också gå vidare utan kryss.'],
+  mer: ['Stämmer något av det här?', 'Kryssa i det som stämmer.'],
 };
+const MER = ['erf','bil','truck','stud'];
 let steg = 0;
 const stegen = p => ['utb', ...(p.utb==='yrkes' || p.utb==='hog' ? ['omr'] : []), 'kk', 'mer'];
 function formAndrad(){
@@ -875,7 +877,8 @@ function oppnaProfil(){
   const f = $('profilform'); f.reset();
   if (profil){
     f.elements.utb.value = profil.utb; f.elements.kk.value = profil.kk;
-    for (const n of ['erf','bil','truck','stud']) f.elements[n].checked = profil[n];
+    for (const n of MER) f.elements[n].checked = profil[n];
+    f.elements.inget.checked = !MER.some(n => profil[n]);
     for (const c of f.querySelectorAll('[name=omr]')) c.checked = profil.omr.includes(c.value);
   }
   $('hoppa-profil').textContent = profil ? 'Avbryt' : 'Hoppa över';
@@ -890,7 +893,13 @@ function sparaProfil(p){
   if (!forsta || flik==='nya' && !D.jobb.some(arNy) || !synligaFlikar().some(f => f.id===flik)) flik = 'jobb';
   rita();
 }
-$('profilform').addEventListener('change', formAndrad);
+$('profilform').addEventListener('change', e => {
+  // "Inget av ovanstående" och de andra kryssen utesluter varandra. Det sparas inte, det betyder bara inga kryss.
+  const f = $('profilform').elements, n = e.target.name;
+  if (n==='inget' && e.target.checked) for (const m of MER) f[m].checked = false;
+  else if (MER.includes(n) && e.target.checked) f.inget.checked = false;
+  formAndrad();
+});
 $('profilform').addEventListener('submit', e => { e.preventDefault(); if ($('spara-profil').disabled) return;
   const p = lasForm(); if (steg < stegen(p).length-1) visaSteg(steg+1); else sparaProfil(p); });
 
