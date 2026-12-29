@@ -309,3 +309,21 @@ def test_garna_i_forsta_ledet_ar_merit_inte_krav():
                                    "Gärna har erfarenhet av barn med NPF, exempelvis ADHD, autism eller IF"))
     assert res["hinder"] == {}
     assert res["hog"] != "bort"
+
+
+# --- Utbildningsyrken som slank igenom 2026-12-29 ---
+
+@pytest.mark.parametrize("rubrik, text", [
+    ("Distriktssköterska", "Vi söker dig som är vidareutbildad distriktssköterska."),
+    ("Mekanikkonstruktör", "Vi tror att du har en ingenjörsexamen inom mekanik."),
+    ("HR-partner", "akademisk utbildning inom HR"),
+    ("Barberare", "Yrkesutbildning motsvarande svenskt gesällbrev."),
+    ("Skötare", "Vi söker dig som studerar till sjuksköterska från termin 3."),
+])
+def test_utbildningsyrken_ar_bort(rubrik, text):
+    assert jobbsok.analysera(annons(rubrik, text))["hog"] == "bort"
+
+
+@pytest.mark.parametrize("rubrik", ["Skötare", "Barnskötare", "Fastighetsskötare", "Vårdbiträde"])
+def test_skotare_ar_inte_skoterska(rubrik):
+    assert jobbsok.analysera(annons(rubrik, "Varmt välkommen."))["hog"] == "passar"

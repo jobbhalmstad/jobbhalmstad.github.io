@@ -39,7 +39,7 @@ GRANNAR = {"Laholm": "c1iL_rqh_Zja", "Falkenberg": "qaJg_wMR_C8T", "Hylte": "3XM
 
 # Ord i rubriken som nästan alltid betyder utbildningskrav — sparar tid.
 RUBRIK_BORT = re.compile(
-    r"läkare|sjuksköterska|lärare|förskollärare|ingenjör|engineer|researcher|"
+    r"läkare|sköterska|lärare|förskollärare|ingenjör|engineer|researcher|"
     r"postdoc|doktorand|professor|adjunkt|lektor|psykolog|tandläkare|"
     r"barnmorska|fysioterapeut|arbetsterapeut|socionom|jurist|advokat|"
     r"controller|ekonomichef|specialist|chef\b|chef till|enhetschef|"
@@ -49,6 +49,7 @@ RUBRIK_BORT = re.compile(
     r"manager|tech lead|\bCTO\b|teknologichef|rådgivare|tekniker|"
     r"restaurangchef|handläggare|optiker|audionom|dietist|logoped|"
     r"socialsekreterare|sjuksköterske|snickare|plåtslagare|takläggare|svetsare|"
+    r"konstruktör|redovisningsekonom|\bHR-|frisör|barberare|hudterapeut|"
     r"mekaniker|elektriker|produktionsledare|utbildare\b|transportledare",
     re.I,
 )
@@ -76,11 +77,11 @@ HINDER = [
     ("Högskola/eftergymnasial utbildning", re.compile(
         r"eftergymnasial|högskole(utbildning|examen|ingenjör|poäng)|"
         r"universitets(utbildning|examen)|kandidatexamen|masterexamen|"
-        r"magisterexamen|civilingenjör|yrkeshögskol|\bYH-|akademisk examen|"
+        r"magisterexamen|civilingenjör|yrkeshögskol|\bYH-|akademisk (examen|utbildning)|ingenjörsexamen|"
         r"doktorsexamen|\bphd\b|bachelor|master'?s|university degree|degree in|utbildad\s+(?:socionom|socialpedagog|beteendevetare)|likvärdig relevant utbildning",
         re.I)),
     ("Legitimation/behörighet", re.compile(
-        r"legitimation|legitimerad|behörighet att|lärarexamen|"
+        r"legitimation|legitimerad|gesällbrev|vidareutbildad|behörighet att|lärarexamen|"
         r"sjuksköterskeexamen|undersköterskeexamen|undersköterskeutbildning|"
         r"barnskötarutbildning|vård- och omsorgs(utbildning|programmet)",
         re.I)),
@@ -95,7 +96,7 @@ HINDER = [
         r"(erfarenhet|yrkeserfarenhet|arbetslivserfarenhet)|"
         r"several years|\d+\+?\s*years", re.I)),
     ("Egen bil", re.compile(r"tillgång till (egen )?bil|egen bil", re.I)),
-    ("Kräver att man studerar", re.compile(r"studerar\s+(?:minst\s+)?\d+\s*%", re.I)),
+    ("Kräver att man studerar", re.compile(r"studerar\s+(?:minst\s+)?\d+\s*%|söker dig som studerar till", re.I)),
 ]
 
 # Mjukt glapp: kan gå ändå, särskilt för extra-/sommarjobb.
