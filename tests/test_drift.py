@@ -77,3 +77,12 @@ def test_taggar_i_annonser_kan_inte_paverka_sidan(tmp_path):
 ])
 def test_bara_webbadresser(url, ut):
     assert jobbsok.webblank(url) == ut
+
+
+def test_arbetsgivarkorten_ar_hela():
+    from datetime import date
+    for a in jobbsok.ARBETSGIVARE:
+        assert a["namn"] and a["text"] and a["url"].startswith(("https://", "mailto:"))
+        for x in (a, a.get("nu", {})):
+            if "till" in x:
+                date.fromisoformat(x["till"])

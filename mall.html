@@ -159,9 +159,9 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);margin-top:8px;border-b
 .dolt-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* yrkesgrupper att fälla ut */
-.grupper{display:grid;gap:10px}
+.grupper{display:grid;gap:12px}
 .grupprubrik{margin:0;font-size:1.1rem}
-.grupprubrik button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 14px;text-align:left;border:1px solid var(--linje);border-radius:16px;background:var(--kort);color:var(--txt);font-weight:750}
+.grupprubrik button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 14px;text-align:left;border:1.5px solid var(--kant);border-radius:16px;background:var(--kort);color:var(--txt);font-weight:750}
 .grupprubrik .gi{flex:none;width:42px;height:42px;border-radius:12px}
 .grupprubrik button>span:nth-child(2){flex:1;line-height:1.3}
 .grupprubrik small{display:block;font-size:.92rem;font-weight:400;color:var(--mutad)}
@@ -182,9 +182,9 @@ main{min-height:60vh;padding-bottom:56px}
 .info p{margin:4px 0 0;color:var(--mutad)}
 .under-rubrik{margin:24px 0 10px;font-size:1.2rem}
 #lista>.under-rubrik:first-child{margin-top:4px}
-.lista{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.lista{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .lista:has(.oppen){align-items:start}   /* annars är korten på samma rad lika höga */
-@media(min-width:860px){.lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(min-width:860px){.lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
 .sortera{position:relative;display:flex;align-items:center;gap:10px;font-weight:650}
 .sortera select{font:inherit;font-weight:650;min-height:46px;padding:0 40px 0 14px;border:1px solid var(--linje);border-radius:12px;background:var(--kort);
   color:var(--txt);-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -195,7 +195,7 @@ main{min-height:60vh;padding-bottom:56px}
 
 /* jobbkort */
 .kort,.bm-kort,.ruta{overflow-wrap:anywhere;background:var(--kort);border:1px solid var(--linje);border-radius:18px;box-shadow:var(--skugga)}
-.kort{overflow:hidden}
+.kort{overflow:hidden;border:1.5px solid var(--kant)}
 .huvud{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 22px;gap:12px;padding:14px 12px 14px 14px}
 .huvud .gi{width:42px;height:42px;border-radius:12px}
 /* yrkesgruppens färg i pastell, samma ton överallt */
@@ -222,6 +222,10 @@ main{min-height:60vh;padding-bottom:56px}
 .foretag{font-weight:700;font-size:1.05rem;margin:0}
 .tid,.extra{margin:4px 0 0;font-size:.96rem;line-height:1.35;color:var(--mutad)}
 .extra{color:var(--txt);font-weight:600}
+.taggar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.tagg{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:2px 9px;border:1px solid var(--linje);border-radius:7px;font-size:.88rem;font-weight:650;line-height:1.3;color:var(--txt)}
+.tagg.tidsatt{font-weight:500}
+.tagg svg{width:14px;height:14px;color:var(--lank)}
 .sista{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-weight:700}
 .fakta dt{font-size:.86rem;line-height:1.3;color:var(--mutad)}
 .kvar{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:750;white-space:nowrap;background:var(--falt);color:var(--txt)}
@@ -232,10 +236,10 @@ main{min-height:60vh;padding-bottom:56px}
 .fakta dd{margin:1px 0 0;font-weight:650;line-height:1.3;overflow-wrap:break-word}
 .oktxt{margin:0 0 16px;color:var(--ok);font-weight:650}
 /* hela kortet har alltid yrkesgruppens färg, i samma pastell som ikonen */
-:is(.kort,.grupprubrik button){--kort:color-mix(in srgb,var(--g) 13%,#fff);--linje:color-mix(in srgb,var(--g) 34%,#fff);--falt:rgba(255,255,255,.75);--mutad:#43525f;
+:is(.kort,.grupprubrik button){--kort:color-mix(in srgb,var(--g) 13%,#fff);--linje:color-mix(in srgb,var(--g) 34%,#fff);--kant:color-mix(in srgb,var(--g) 52%,#fff);--falt:rgba(255,255,255,.75);--mutad:#43525f;
   --knapp:color-mix(in srgb,var(--g) 92%,#000);--lank:color-mix(in srgb,var(--g) 80%,#000);--okljus:rgba(255,255,255,.75);--naljus:rgba(255,255,255,.75);--nejljus:rgba(255,255,255,.75)}
 :is(.kort,.grupprubrik button) .gi{background:#fff}
-[data-lage=mork] :is(.kort,.grupprubrik button){--kort:color-mix(in srgb,var(--g) 42%,#0e1c29);--linje:color-mix(in srgb,var(--g) 55%,#fff);--falt:rgba(255,255,255,.14);--mutad:#dde7ee;
+[data-lage=mork] :is(.kort,.grupprubrik button){--kort:color-mix(in srgb,var(--g) 42%,#0e1c29);--linje:color-mix(in srgb,var(--g) 55%,#fff);--kant:color-mix(in srgb,var(--g) 62%,#fff);--falt:rgba(255,255,255,.14);--mutad:#dde7ee;
   --knapp:color-mix(in srgb,var(--g) 18%,#fff);--knapptxt:#14222d;--lank:#fff;--okljus:rgba(0,0,0,.28);--naljus:rgba(0,0,0,.28);--nejljus:rgba(0,0,0,.28)}
 .detaljer{display:none;padding:16px 18px 18px;border-top:1px solid var(--linje)}
 .oppen .detaljer{display:block}
@@ -273,6 +277,7 @@ details summary{cursor:pointer;color:var(--lank);font-weight:650;min-height:32px
 .bm-kort p{margin:6px 0 0}
 .siffror{color:var(--mutad)}
 #lista>.siffror{margin:-4px 0 12px}
+.bm-kort .just-nu{padding:9px 12px;border-radius:10px;background:var(--korall);color:var(--pakorall);font-weight:650}
 .bm-kort .siffror b{color:var(--ok)}
 .bm-kort .knappar{margin-top:14px}
 .bm-kort .knappar>*{flex:1 1 auto}
@@ -587,6 +592,8 @@ function ansokLank(j){
   return {href:j.url, text:'Ansök via Platsbanken'};
 }
 
+// "3 månader – upp till 6 månader" → "3–6 månader", "6 månader eller längre" → "6 månader+"
+const kortTid = s => s.replace(/ eller längre$/, '+').replace(/^(\d+) (\S+) – upp till (\d+) (\S+)$/, (_, a, x, b, y) => x===y ? `${a}–${b} ${y}` : `${a} ${x} – ${b} ${y}`);
 function kort(j){
   const dk = dagarKvar(j.sista);
   // Yrkesgrupp och passform syns alltid, resten av etiketterna när kortet är öppet
@@ -602,7 +609,8 @@ function kort(j){
   // Sista dagen står för sig med dagarna kvar som färgad etikett, resten i rubricerade fält
   const kvar = dk===null || dk<0 ? '' : `<span class="kvar ${dk<=3 ? 'snart' : dk<=14 ? 'strax' : ''}">${dk===0 ? 'I dag!' : dk===1 ? '1 dag kvar' : dk+' dagar kvar'}</span>`;
   const sista = `<div class="sista"><span>${j.sista ? 'Senast '+esc(minDatum(j.sista)) : 'Ingen sista dag'}</span>${kvar}</div>`;
-  const tid = [j.omfattning, j.varaktighet].filter(Boolean).join(' · ');
+  const tid = [j.omfattning && `<span class="tagg">${esc(j.omfattning)}</span>`,
+    j.varaktighet && `<span class="tagg tidsatt">${ikon('kalender')}${esc(kortTid(j.varaktighet))}</span>`].filter(Boolean).join('');
   // Visa det man sorterar på även när kortet är ihopfällt
   const extra = sortering==='foretag' ? j.arbetsgivare : sortering==='nyast' && j.publicerad ? 'Publicerad '+minDatum(j.publicerad) : '';
   const fakta = [
@@ -622,7 +630,7 @@ function kort(j){
       <div class="karna">
         <p class="topprad"><span>${esc(gnamn)}</span><span class="e ${status[0]}">${status[1]}</span></p>
         <h3><button data-oppna="${esc(j.id)}" aria-expanded="${oppen}">${esc(j.rubrik)}</button></h3>
-        ${extra ? `<p class="extra">${esc(extra)}</p>` : ''}${tid ? `<p class="tid">${esc(tid)}</p>` : ''}
+        ${extra ? `<p class="extra">${esc(extra)}</p>` : ''}${tid ? `<p class="taggar">${tid}</p>` : ''}
         ${sista}
       </div>
       ${ikon('ner')}
@@ -682,7 +690,7 @@ function grupplista(js){
     const l = ordnade.filter(j => grupp(j)===g), oppen = utfallda.has(g[0]), snart = l.filter(brattom).length;
     return `<div><h3 class="grupprubrik"><button data-fall="${g[0]}" aria-expanded="${oppen}" style="--g:${g[2]}"><span class="gi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${g[3]}</svg></span><span>${
       esc(g[1])}<small>${l.length} jobb${snart ? ` · ${snart} med högst 3 dagar kvar` : ''}</small></span>${ikon('ner')}</button></h3>${
-      oppen ? `<div class="lista" style="margin-top:10px">${l.map(kort).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+      oppen ? `<div class="lista" style="margin:14px 0 8px">${l.map(kort).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
   const mina = fleraOmraden() ? grupper.filter(g => profil.omr.includes(g[0])) : [], andra = grupper.filter(g => !mina.includes(g));
   if (!mina.length || !andra.length) return del(grupper);
   return `<h2 class="under-rubrik">Dina områden</h2>${del(mina)}<h2 class="under-rubrik">Andra yrken</h2>${del(andra)}`;
@@ -725,7 +733,7 @@ function vagar(q){
   if (flik==='nya' && jobb) ut.push(rad('jobb', `${jobb} jobb du kan söka`, 'Alla, även de du redan har sett'));
   if (kk && (!profil || profil.kk==='nej')) ut.push(rad('korkort', `${kk} jobb till om du hade B-körkort`, 'Körkortet är det enda fasta kravet som saknas'));
   if (bort) ut.push(rad('bort', `${bort} jobb som kräver mer`, 'Se vad som saknas för varje jobb'));
-  if (!q) ut.push(rad('bemanning', 'Sök utan annons', 'Hotel Tylösand och bemanningsföretag'));
+  if (!q) ut.push(rad('bemanning', 'Sök utan annons', 'ICA, MAX, hotell och bemanningsföretag'));
   return ut.length ? `<div class="vagar"><h2 class="under-rubrik">Leta vidare</h2>${ut.join('')}</div>` : '';
 }
 function tomt(q){
@@ -776,9 +784,15 @@ function ritaKorkort(){
 function ritaBemanning(){
   const B = D.bemanning || [];
   listhuvud('Sök utan annons', 'Alla jobb annonseras inte. Här kan du söka eller registrera dig ändå.');
-  const direkt = !(D.arbetsgivare||[]).length ? '' : `<h3 class="under-rubrik">Direkt hos arbetsgivaren</h3><div class="lista">${D.arbetsgivare.map(a =>
-    `<div class="bm-kort"><h3>${esc(a.namn)}</h3><p>${esc(a.text)}</p>
-      <div class="knappar"><a href="${esc(a.url)}" target="_blank" rel="noopener">Deras jobbsida${ikon('ut')}</a></div></div>`).join('')}</div>`;
+  // Det som har ett slutdatum försvinner av sig självt
+  const idag = lokaltDatum(new Date()), galler = x => !x.till || x.till >= idag;
+  const knapp = (url, text, klass='') => `<a class="${klass}" href="${esc(url)}" ${url.startsWith('mailto:') ? '' : 'target="_blank" rel="noopener"'}>${text}${ikon('ut')}</a>`;
+  const del = (rubrik, js) => !js.length ? '' : `<h3 class="under-rubrik">${rubrik}</h3><div class="lista">${js.map(a => {
+    const nu = a.nu && galler(a.nu) ? a.nu : null;
+    return `<div class="bm-kort"><h3>${esc(a.namn)}</h3><p>${esc(a.text)}</p>${nu ? `<p class="just-nu">${esc(nu.text)}</p>` : ''}
+      <div class="knappar">${nu ? knapp(nu.url, 'Ansök nu', 'ansok') : ''}${knapp(a.url, esc(a.knapp || 'Deras jobbsida'))}</div></div>`; }).join('')}</div>`;
+  const alla = (D.arbetsgivare||[]).filter(galler);
+  const direkt = del('Direkt hos arbetsgivaren', alla.filter(a => a.vag!=='hjalp')) + del('Mässa och praktik', alla.filter(a => a.vag==='hjalp'));
   $('lista').innerHTML = direkt + `<h3 class="under-rubrik">Bemanningsföretag</h3><p class="siffror">Registrera dig hos två eller tre. De ringer ofta om extrapass.</p><div class="lista">` + B.map(b => {
       b.sokbara = D.jobb.filter(j => j.bemanning===b.namn && bra(j)).length;
       const siffror = b.antal

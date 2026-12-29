@@ -182,11 +182,35 @@ BEMANNING = [
      "bemannar": "Industri och försäljning"},
 ]
 
-# Större arbetsgivare som tar emot ansökningar på egen sida utan att allt annonseras.
-# Bara länkar, inget hämtas därifrån. Texten är läst på deras sida 2026-12-29.
+# Arbetsgivare och vägar in som inte syns bland annonserna. Bara länkar, inget hämtas
+# därifrån. Alla sidor är öppnade och lästa 2026-12-29.
+#   nu:   något tillfälligt med egen länk, försvinner av sig självt efter "till"
+#   till: hela kortet försvinner efter den dagen
+#   vag:  "hjalp" = inte en arbetsgivare, står under egen rubrik
 ARBETSGIVARE = [
+    {"namn": "ICA Maxi Flygstaden", "url": "https://icajobb.com/ica-maxi-flygstaden-45694",
+     "text": "Extrajobb i butik, ofta tidiga morgnar. Du ska vara 18 år men behöver ingen erfarenhet.",
+     "nu": {"till": "2026-12-31", "text": "Extrajobb, sök senast 31 december. Du behöver cv och personligt brev.",
+            "url": "https://nya.yobber.se/jobs/dec7bc39-9d4a-427d-8db8-b5d92e66d1a9"}},
+    {"namn": "ICA Maxi Högskolan", "url": "https://maxihogskolan.uhigher.com/register-interest",
+     "text": "Stormarknad med egen restaurang. Skicka en spontanansökan även om inget jobb ligger ute.",
+     "nu": {"till": "2026-12-31", "text": "Timjobb i restaurangen Bistro Malcus, sök senast 31 december.",
+            "url": "https://maxihogskolan.uhigher.com/job-details?job=98bb0004-29d4-44fc-b1b8-61796a69daf9"}},
+    {"namn": "MAX", "url": "https://max.varbi.com/se/what:spontaneous/jobID:470/",
+     "text": "Restaurangbiträde i kök och kassa. Du gör en intresseanmälan och behöver skapa ett konto."},
     {"namn": "Hotel Tylösand", "url": "https://www.tylosand.se/hotell/jobba-hos-oss/sasongsjobb",
      "text": "Säsongsjobb i restaurang, bar, frukost och disk. Som runner behöver du inte ha mycket erfarenhet."},
+    {"namn": "Grand Hotel Halmstad", "url": "mailto:info@grandhalmstad.se?subject=Spontanans%C3%B6kan",
+     "knapp": "Mejla hotellet", "text": "Hotell i centrum som gärna tar emot spontanansökningar. Skicka ditt cv till info@grandhalmstad.se."},
+    {"namn": "Haverdals golfklubb", "url": "https://www.haverdalsgk.se/nyheter/banarbetare-soekes-saesong/",
+     "knapp": "Läs annonsen", "till": "2027-03-31",
+     "text": "Söker banarbetare mars till november 2027. Körkort är ett plus, inget krav. Klubben ligger ungefär 1,5 mil från stan."},
+    {"namn": "Jobb- och utbildningsmässan", "vag": "hjalp", "till": "2027-01-21", "knapp": "Läs mer",
+     "url": "https://www.halmstad.se/upplevaochgora/evenemangochaktiviteter/jobbochutbildningsmassa.23632.html",
+     "text": "Träffa arbetsgivare på Halmstad Arena torsdag 21 januari klockan 13–16. Gratis och ingen anmälan. Ta med cv."},
+    {"namn": "Jobbtorget i Halmstad", "vag": "hjalp", "knapp": "Läs mer",
+     "url": "https://www.halmstad.se/jobbahososs/kommunensomarbetsgivare/insatserforarbetssokande.10691.html",
+     "text": "Hjälp att hitta praktik, till exempel i butik, café eller städ. Be kommunen eller Arbetsförmedlingen anvisa dig dit."},
 ]
 
 # Yrkesgrupper på korten och i loggen: första träffen vinner, ordningen spelar roll.
