@@ -261,7 +261,8 @@ details summary{cursor:pointer;color:var(--lank);font-weight:650;min-height:32px
 .ruta .fin{color:var(--mutad);font-size:.92rem}
 .bm-kort{padding:18px}
 .bm-kort p{margin:6px 0 0}
-.bm-kort .siffror{color:var(--mutad)}
+.siffror{color:var(--mutad)}
+#lista>.siffror{margin:-4px 0 12px}
 .bm-kort .siffror b{color:var(--ok)}
 .bm-kort .knappar{margin-top:14px}
 .bm-kort .knappar>*{flex:1 1 auto}
@@ -701,7 +702,7 @@ function vagar(q){
   if (flik==='nya' && jobb) ut.push(rad('jobb', `${jobb} jobb du kan söka`, 'Alla, även de du redan har sett'));
   if (kk && (!profil || profil.kk==='nej')) ut.push(rad('korkort', `${kk} jobb till om du hade B-körkort`, 'Körkortet är det enda fasta kravet som saknas'));
   if (bort) ut.push(rad('bort', `${bort} jobb som kräver mer`, 'Se vad som saknas för varje jobb'));
-  if (!q) ut.push(rad('bemanning', 'Bemanningsföretag', 'De ringer ofta om extrapass som inte annonseras'));
+  if (!q) ut.push(rad('bemanning', 'Sök utan annons', 'Hotel Tylösand och bemanningsföretag'));
   return ut.length ? `<div class="vagar"><h2 class="under-rubrik">Leta vidare</h2>${ut.join('')}</div>` : '';
 }
 function tomt(q){
@@ -751,8 +752,11 @@ function ritaKorkort(){
 // ---- bemanningsfliken ----------------------------------------------------
 function ritaBemanning(){
   const B = D.bemanning || [];
-  listhuvud('Bemanningsföretag', 'Tips: registrera dig hos två eller tre. De ringer ofta om extrapass som aldrig annonseras.');
-  $('lista').innerHTML = `<div class="lista">` + B.map(b => {
+  listhuvud('Sök utan annons', 'Alla jobb annonseras inte. Här kan du söka eller registrera dig ändå.');
+  const direkt = !(D.arbetsgivare||[]).length ? '' : `<h3 class="under-rubrik">Direkt hos arbetsgivaren</h3><div class="lista">${D.arbetsgivare.map(a =>
+    `<div class="bm-kort"><h3>${esc(a.namn)}</h3><p>${esc(a.text)}</p>
+      <div class="knappar"><a href="${esc(a.url)}" target="_blank" rel="noopener">Deras jobbsida${ikon('ut')}</a></div></div>`).join('')}</div>`;
+  $('lista').innerHTML = direkt + `<h3 class="under-rubrik">Bemanningsföretag</h3><p class="siffror">Registrera dig hos två eller tre. De ringer ofta om extrapass.</p><div class="lista">` + B.map(b => {
       b.sokbara = D.jobb.filter(j => j.bemanning===b.namn && bra(j)).length;
       const siffror = b.antal
         ? `${b.antal} annons${b.antal>1?'er':''} i Halmstad${b.sokbara ? ` · <b>${b.sokbara} du kan söka</b>` : ' · ingen som passar just nu'}`

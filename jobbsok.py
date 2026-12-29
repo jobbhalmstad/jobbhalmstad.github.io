@@ -182,6 +182,13 @@ BEMANNING = [
      "bemannar": "Industri och försäljning"},
 ]
 
+# Större arbetsgivare som tar emot ansökningar på egen sida utan att allt annonseras.
+# Bara länkar, inget hämtas därifrån. Texten är läst på deras sida 2026-12-29.
+ARBETSGIVARE = [
+    {"namn": "Hotel Tylösand", "url": "https://www.tylosand.se/hotell/jobba-hos-oss/sasongsjobb",
+     "text": "Säsongsjobb i restaurang, bar, frukost och disk. Som runner behöver du inte ha mycket erfarenhet."},
+]
+
 # Yrkesgrupper på korten och i loggen: första träffen vinner, ordningen spelar roll.
 # Rubriken används bara när yrket saknas. Namn, färg och ikon finns i mall.html (GRUPPER).
 YRKESGRUPPER = [
@@ -604,6 +611,7 @@ def skriv_sida(jobb: list[dict], utmapp: Path, orter: str, kommunen_last: str = 
         "orter": orter,
         "jobb": jobb,
         "bemanning": bemanning,
+        "arbetsgivare": ARBETSGIVARE,
     }
     # Annonstext får aldrig kunna avsluta eller öppna en tagg i sidan
     js = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
