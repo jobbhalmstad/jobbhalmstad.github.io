@@ -166,6 +166,51 @@ BEMANNING = [
      "bemannar": "Industri och försäljning"},
 ]
 
+# Yrkesgrupper på korten och i loggen: första träffen vinner, ordningen spelar roll.
+# Rubriken används bara när yrket saknas. Namn, färg och ikon finns i mall.html (GRUPPER).
+YRKESGRUPPER = [
+    ("hotell", re.compile(
+        r"hotell|camping|aktivitetsguide|rese(säljare|förs|kons)|turist")),
+    ("skonhet", re.compile(
+        r"frisör|barber|hudterap|nagel|massör|skönhet")),
+    ("mat", re.compile(
+        r"restaurang|kock|kök|servit|servering|hovmäst|pizza|bagare|barista|barchef|bartender|"
+        r"café|kostkons|bistro|måltid")),
+    ("stad", re.compile(
+        r"städ|lokalvård|fasadreng|fönsterputs|tvätt")),
+    ("vard", re.compile(
+        r"\bskötare|sköterska|vård|välfärd|läkare|läkar|assistent till|personlig assist|"
+        r"stödassist|undersk|behandlingsass|terapeut|psykolog|tand|biomedic|optiker|ortoptist|"
+        r"socio|social|omsorg|familjehem|sjuk")),
+    ("barn", re.compile(
+        r"barn|lärar|förskol|skol|pedagog|fritidsled|cirkelled|utbildning|adjunkt|doktorand")),
+    ("traning", re.compile(
+        r"tränar|träning|idrott|instruktör|\bgym|dans")),
+    ("lager", re.compile(
+        r"lager|truck|terminal|förare|chaufför|hamn|transport|trafikled|logisti|bud")),
+    ("butik", re.compile(
+        r"butik|sälj|kassa|account|försälj|kundtjänst|bensinst|inköp")),
+    ("bygg", re.compile(
+        r"snickar|träarb|bygg|betong|plåtslag|tak-|målar|måleri|vvs|ventilation|elektrik|"
+        r"installat|fastighet|anlägg|vaktmäst|trädgård|låssmed|besiktningst.*bygg|platschef")),
+    ("kontor", re.compile(
+        r"admin|ekonom|controller|\bhr\b|hr-|handlägg|system|databas|\bit-|support|helpdesk|"
+        r"recept|telefonist|registr|arkiv|utred|strateg|projektled|planer|chef|ledare|utveckl|"
+        r"kommunikat|redakt|konsult|frontoffice|analyt|vd\b")),
+    ("industri", re.compile(
+        r"montör|operatör|produktion|industri|mekanik|tekniker|svets|maskin|process|verkstad|"
+        r"kvalitetsbed|livsmedel|lackerare|konstruktör|ingenjör|återvinn|automation")),
+]
+
+
+def yrkesgrupp(yrke: str, rubrik: str, arbetsgivare: str) -> str:
+    y, r = yrke.lower(), rubrik.lower()
+    # En receptionist hör till hotell bara om arbetsplatsen gör det
+    if "receptionist" in y and re.search("hotel|camp", f"{r} {arbetsgivare.lower()}"):
+        return "hotell"
+    return next((k for k, monster in YRKESGRUPPER if monster.search(y or r)), "ovrigt")
+
+
 # Körkortsklasser i fritext: "C-körkort", "körkort B", "CE-behörighet", "B/BE"
 KORKORTSKLASS = re.compile(
     r"\b(BE|B|C1E|C1|CE|C|D1E|D1|DE|D)(?=\s*[-/]?\s*(?:körkort|behörighet|kort\b)|\s*,|\s*och|\s*/)"
@@ -419,6 +464,7 @@ def analysera(a: dict) -> dict:
         "arbetsgivare": (a.get("employer") or {}).get("name") or "",
         "ort": ((a.get("workplace_address") or {}).get("municipality") or ""),
         "yrke": ((a.get("occupation") or {}).get("label") or ""),
+        "grupp": yrkesgrupp(yrke, rubrik, (a.get("employer") or {}).get("name") or ""),
         "omfattning": ((a.get("working_hours_type") or {}).get("label") or ""),
         "varaktighet": dur,
         "sista": (a.get("application_deadline") or "")[:10],
@@ -479,17 +525,21 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--grannar", action="store_true", help="ta med Laholm, Falkenberg och Hylte")
     p.add_argument("--ut", default=str(HAR / "docs"), help="mapp där sidan sparas")
+    p.add_argument("--logg", help="mapp för annonsloggen (se logg.py); utan den loggas inget")
     arg = p.parse_args()
 
     kommuner = dict(KOMMUNER, **(GRANNAR if arg.grannar else {}))
     sys.stdout.reconfigure(encoding="utf-8")
     annonser = hamta(list(kommuner.values()))
+    kallor_ok = {"Platsbanken"}
     # Kommunens egna annonser — får aldrig fälla hela körningen
     try:
         redan = set().union(*(varbi_id(a) for a in annonser))
         kommunen = hamta_kommunen(redan)
         print(f"Kommunen (Varbi): {len(kommunen)} annonser som saknas i Platsbanken")
         annonser += kommunen
+        if kommunen:   # noll annonser betyder troligen att sidan byggts om
+            kallor_ok.add("Kommunen")
     except Exception as e:  # noqa: BLE001
         print(f"VARNING: kunde inte läsa kommunens jobbsida ({e}) — kör vidare utan den")
     jobb = [analysera(a) for a in annonser]
@@ -500,6 +550,13 @@ def main() -> None:
     print(f"{len(jobb)} annonser -> passar {raknat['passar']}, nästan {raknat['nastan']}, "
           f"svårare {raknat['svarare']}, bort {raknat['bort']}")
     print(f"Sparat: {ut / 'index.html'}")
+
+    if arg.logg:
+        import logg
+        try:   # loggen får aldrig stoppa själva sidan
+            print(logg.logga(Path(arg.logg), jobb, annonser, kallor_ok))
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::Loggen kunde inte uppdateras: {e!r}")
 
 
 if __name__ == "__main__":
