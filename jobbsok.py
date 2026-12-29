@@ -307,9 +307,12 @@ def analysera(a: dict) -> dict:
     merit_rader: list[str] = []
 
     korkort_rader: list[str] = []
+    hinder_alla: dict[str, list[str]] = {}   # alla rader; sidan prövar dem mot besökarens profil
 
     def lagg_hinder(kat, rad):
         hinder.setdefault(kat, rad)
+        if rad not in hinder_alla.setdefault(kat, []):
+            hinder_alla[kat].append(rad)
         if kat == "Körkort":
             korkort_rader.append(rad)
 
@@ -429,6 +432,7 @@ def analysera(a: dict) -> dict:
         "sommar": bool(SOMMAR.search(rubrik)) or bool(
             re.search(r"sommarjobb|semestervikari|sommarvikari|summer job", text, re.I)),
         "hinder": hinder,
+        "hinder_alla": {k: v[:6] for k, v in hinder_alla.items() if len(v) > 1},
         "mjuka": list(dict.fromkeys(mjuka)),
         "krav": list(dict.fromkeys(krav_rader))[:10],
         "merit": list(dict.fromkeys(merit_rader))[:6],

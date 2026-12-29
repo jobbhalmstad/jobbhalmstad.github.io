@@ -1,7 +1,7 @@
 {
   "name": "Jobb Halmstad",
   "short_name": "Jobb",
-  "description": "Jobb och sommarjobb i Halmstad som går att söka utan körkort eller gymnasieexamen.",
+  "description": "Jobb och sommarjobb i Halmstad, sorterade efter din utbildning och ditt körkort.",
   "lang": "sv",
   "start_url": "./",
   "scope": "./",

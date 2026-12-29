@@ -63,6 +63,40 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .kallor button{flex:1;border:0;background:none;color:var(--mutad);border-radius:9px;min-height:40px;padding:0 14px;font-weight:600;font-size:.94rem}
 .kallor button.på{background:var(--kort);color:var(--txt);box-shadow:0 1px 3px rgba(16,33,46,.18)}
 
+/* min profil */
+.profilrad{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;text-align:left;border:1px solid var(--linje);
+  border-radius:14px;background:var(--kort);color:var(--txt)}
+.profilrad>span{flex:1}
+.profilrad b{display:block;font-size:.98rem}
+.profilrad small{display:block;font-size:.9rem;color:var(--mutad);line-height:1.35}
+.profilrad em{font-style:normal;font-weight:700;color:var(--lank)}
+dialog{width:min(560px,100%);max-width:none;max-height:94dvh;padding:0;border:0;border-radius:22px;background:var(--bg);color:var(--txt);overflow:auto}
+dialog::backdrop{background:rgba(8,24,36,.62)}
+@media(max-width:600px){dialog{width:100%;height:100dvh;max-height:none;margin:0;border-radius:0}}
+dialog form{display:flex;flex-direction:column;min-height:100%}
+.d-topp{background:var(--hav);color:#fff;padding:calc(24px + env(safe-area-inset-top)) 20px 20px}
+.d-topp h2{margin:0;font-size:1.75rem;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.d-topp p{margin:8px 0 0;color:#d3e5f0}
+fieldset{border:0;margin:22px 20px 0;padding:0}
+legend{padding:0 0 10px;font-size:1.15rem;font-weight:750}
+.val{display:grid;gap:8px}
+.val label{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 14px;border:1px solid var(--linje);border-radius:13px;
+  background:var(--kort);font-weight:600;cursor:pointer}
+.val label small{display:block;font-weight:400;color:var(--mutad);font-size:.9rem;line-height:1.3}
+.val input{flex:none;width:21px;height:21px;margin:0;accent-color:var(--lank)}
+.val label:has(input:checked){border-color:var(--lank);box-shadow:inset 0 0 0 1px var(--lank)}
+.val label:focus-within{outline:3px solid var(--lank);outline-offset:2px}
+.omraden{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}
+.omraden label{font-size:.94rem;padding:7px 10px;gap:9px;line-height:1.2}
+.omraden .gi{flex:none;width:30px;height:30px}
+.omraden input{position:absolute;opacity:0}
+.d-fot{position:sticky;bottom:0;margin-top:auto;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:var(--bg)}
+.d-fot button{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--knapp);color:var(--knapptxt);font-size:1.1rem;font-weight:750}
+.d-fot button:disabled{background:var(--falt);color:var(--mutad);cursor:default}
+.d-fot .hoppa{min-height:44px;margin-top:4px;background:none;color:var(--lank);font-size:1rem;font-weight:650}
+.fin-not{margin:16px 20px 0;color:var(--mutad);font-size:.92rem}
+.sek.ha{border-radius:12px;padding:12px 14px;background:var(--okljus)}.sek.ha h4{color:var(--ok)}
+
 /* flikar */
 nav{position:sticky;top:0;z-index:5;background:var(--bg);margin-top:8px;border-bottom:1px solid var(--linje)}
 .flikar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:10px;padding-bottom:10px;
@@ -191,6 +225,7 @@ footer p{max-width:68ch;margin:0 0 8px}
 <div class="bredd verktyg">
   <div class="sokfalt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.500-4.500"/></svg>
     <input class="sok" id="sok" type="search" aria-label="Sök bland jobben" placeholder="Sök lager, café, städ …" autocomplete="off"></div>
+  <button class="profilrad" id="oppna-profil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg><span><b>Visar jobb för dig med</b><small id="profiltext"></small></span><em>Ändra</em></button>
   <div class="kallor" id="kallor" role="group" aria-label="Källa"></div>
   <div id="varning"></div>
 </div>
@@ -203,6 +238,31 @@ footer p{max-width:68ch;margin:0 0 8px}
   <p>Annonserna kommer från Platsbanken (Arbetsförmedlingen) och Halmstads kommuns jobbsida och hämtas flera gånger om dagen.</p>
   <p>Kraven läses ut automatiskt, så läs alltid hela annonsen innan du söker.</p>
   <p>Det du markerar sparas bara i den här telefonen.</p></div></footer>
+
+<dialog id="profil" aria-labelledby="profil-rubrik"><form method="dialog" id="profilform">
+  <div class="d-topp"><h2 id="profil-rubrik" tabindex="-1" style="outline:0">Vad har du med dig?</h2><p>Svara på två frågor så visar vi jobben som passar dig.</p></div>
+  <fieldset><legend>Din utbildning</legend><div class="val">
+    <label><input type="radio" name="utb" value="ingen"><span>Ingen gymnasieexamen</span></label>
+    <label><input type="radio" name="utb" value="gym"><span>Gymnasieexamen</span></label>
+    <label><input type="radio" name="utb" value="yrkes"><span>Yrkesutbildning<small>Till exempel undersköterska, kock eller snickare</small></span></label>
+    <label><input type="radio" name="utb" value="hog"><span>Högskola, universitet eller yrkeshögskola</span></label>
+  </div></fieldset>
+  <fieldset id="omradesval" hidden><legend>Inom vilket område?</legend><div class="val omraden" id="omraden"></div></fieldset>
+  <fieldset><legend>Ditt körkort</legend><div class="val">
+    <label><input type="radio" name="kk" value="nej"><span>Inget körkort</span></label>
+    <label><input type="radio" name="kk" value="B"><span>B-körkort</span></label>
+    <label><input type="radio" name="kk" value="tungt"><span>Tungt körkort<small>B och C eller CE</small></span></label>
+  </div></fieldset>
+  <fieldset><legend>Kryssa i om det stämmer</legend><div class="val">
+    <label><input type="checkbox" name="erf"><span>Jag har flera års yrkeserfarenhet</span></label>
+    <label><input type="checkbox" name="bil"><span>Jag har tillgång till bil</span></label>
+    <label><input type="checkbox" name="truck"><span>Jag har truckkort</span></label>
+    <label><input type="checkbox" name="stud"><span>Jag studerar just nu</span></label>
+  </div></fieldset>
+  <p class="fin-not">Svaren sparas bara i den här telefonen. Du kan ändra dem när du vill.</p>
+  <div class="d-fot"><button id="spara-profil" value="spara" disabled>Välj utbildning och körkort</button>
+    <button type="button" class="hoppa" id="hoppa-profil">Hoppa över</button></div>
+</form></dialog>
 
 <script>
 const D = /*DATA*/null;
@@ -218,6 +278,61 @@ let forst = lagra.las('forst', null);      // id -> när annonsen syntes första
 let kvitt = lagra.las('kvitt', 0);         // allt äldre än detta räknas som sett
 const sokt  = lagra.las('sokt', {});       // id -> datum
 const dolt  = lagra.las('dolt', {});       // id -> 1
+
+// Yrkesgrupper: första träffen vinner, rubriken används bara när yrket saknas. Ordningen spelar roll.
+const GRUPPER = [
+  ['hotell','Hotell & turism','#0b7285',/hotell|camping|aktivitetsguide|rese(säljare|förs|kons)|turist/,'<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 00-3-3h-7v6"/><circle cx="7" cy="11.500" r="1.700"/>'],
+  ['skonhet','Frisör & skönhet','#b0256f',/frisör|barber|hudterap|nagel|massör|skönhet/,'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.700L20 17M8.500 16.300L20 7"/>'],
+  ['mat','Restaurang & kök','#a63e08',/restaurang|kock|kök|servit|servering|hovmäst|pizza|bagare|barista|barchef|bartender|café|kostkons|bistro|måltid/,'<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/>'],
+  ['stad','Städ','#17629d',/städ|lokalvård|fasadreng|fönsterputs|tvätt/,'<path d="M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11zM9.500 14.500a2.500 2.500 0 002.500 2.500"/>'],
+  ['vard','Vård & omsorg','#b3263f',/\bskötare|sköterska|vård|välfärd|läkare|läkar|assistent till|personlig assist|stödassist|undersk|behandlingsass|terapeut|psykolog|tand|biomedic|optiker|ortoptist|socio|social|omsorg|familjehem|sjuk/,'<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0112 7a4.300 4.300 0 018 2.300C20 15 12 20 12 20z"/>'],
+  ['barn','Barn & skola','#7a5c00',/barn|lärar|förskol|skol|pedagog|fritidsled|cirkelled|utbildning|adjunkt|doktorand/,'<path d="M12 4L2 9l10 5 10-5zM6 11.500V16c2 2.500 10 2.500 12 0v-4.500"/>'],
+  ['traning','Träning & fritid','#2f7a1f',/tränar|träning|idrott|instruktör|\bgym|dans/,'<path d="M8 12h8M5 8v8M8 6v12M16 6v12M19 8v8M2.500 10.500v3M21.500 10.500v3"/>'],
+  ['lager','Lager & transport','#1f4fa3',/lager|truck|terminal|förare|chaufför|hamn|transport|trafikled|logisti|bud/,'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/>'],
+  ['butik','Butik & försäljning','#7a35a8',/butik|sälj|kassa|account|försälj|kundtjänst|bensinst|inköp/,'<path d="M5 8h14l1 13H4zM8.500 11V7a3.500 3.500 0 017 0v4"/>'],
+  ['bygg','Bygg & fastighet','#8a4b1d',/snickar|träarb|bygg|betong|plåtslag|tak-|målar|måleri|vvs|ventilation|elektrik|installat|fastighet|anlägg|vaktmäst|trädgård|låssmed|besiktningst.*bygg|platschef/,'<path d="M3 21l9-9M10 6l4-3 7 7-3 4-3-3-2 1-2-2 1-2z"/>'],
+  ['kontor','Kontor & IT','#4b45b2',/admin|ekonom|controller|\bhr\b|hr-|handlägg|system|databas|\bit-|support|helpdesk|recept|telefonist|registr|arkiv|utred|strateg|projektled|planer|chef|ledare|utveckl|kommunikat|redakt|konsult|frontoffice|analyt|vd\b/,'<path d="M5 5h14v10H5zM2 19h20"/>'],
+  ['industri','Industri & teknik','#48586a',/montör|operatör|produktion|industri|mekanik|tekniker|svets|maskin|process|verkstad|kvalitetsbed|livsmedel|lackerare|konstruktör|ingenjör|återvinn|automation/,'<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/><circle cx="12" cy="12" r="6.300"/>'],
+  ['ovrigt','Övrigt','#5a6670',/(?!)/,'<path d="M3 8h18v12H3zM9 8V5h6v3M3 13h18"/>'],
+];
+function grupp(j){
+  const y = (j.yrke||'').toLowerCase(), r = (j.rubrik||'').toLowerCase();
+  // En receptionist hör till hotell bara om arbetsplatsen gör det
+  if (/receptionist/.test(y) && /hotel|camp/.test(r+' '+(j.arbetsgivare||'').toLowerCase())) return GRUPPER[0];
+  return GRUPPER.find(g => g[3].test(y || r)) || GRUPPER[GRUPPER.length-1];
+}
+
+// ---- profil: besökarens svar avgör vad som är ett hinder -----------------
+const INGEN_PROFIL = {utb:'ingen', omr:[], kk:'nej', erf:false, bil:false, truck:false, stud:false};
+let profil = lagra.las('profil', null);    // null = har inte svarat än
+// Yrken där en yrkesutbildning inte räcker
+const HOGSKOLEYRKE = /läkare|(sjuk|distrikts|barn)sköterska|barnmorska|psykolog|terapeut|gymnast|lärare|ingenjör|jurist|socionom|socialsek|logoped|dietist|optiker|apotekare|adjunkt|lektor|doktorand|analytiker|bibliotek|pedagog|ortoptist|tandhygienist/i;
+function bedom(j, p){
+  const kvar = {}, har = [], kolla = [], erfar = [];
+  const utbildad = (p.utb==='yrkes' || p.utb==='hog') && p.omr.includes(grupp(j)[0]) &&
+    (p.utb==='hog' || !HOGSKOLEYRKE.test(j.yrke+' '+j.rubrik));
+  const tungt = (j.korkortsklass||'B').split(', ').some(k => !['B','BE','AM','A','A1','A2'].includes(k));
+  for (const [kat, forsta] of Object.entries(j.hinder||{})){
+    const rader = (j.hinder_alla||{})[kat] || [forsta];
+    if (kat==='Körkort' && (p.kk==='tungt' || p.kk==='B' && !tungt)) har.push('Körkort');
+    else if (kat==='Egen bil' && p.bil) har.push('Tillgång till bil');
+    else if (kat==='Gymnasieexamen' && p.utb!=='ingen') har.push('Gymnasieexamen');
+    else if (kat==='Kräver att man studerar' && p.stud) kolla.push(forsta);
+    else if (kat==='Certifikat/yrkesbevis' && p.truck && rader.every(r => /truck/i.test(r) && !/YKB|yrkeskompetens|\bADR\b|heta arbeten|svets/i.test(r))) har.push('Truckkort');
+    else if ((kat==='Flera års erfarenhet' || kat==='Erfarenhet är ett krav') && p.erf) erfar.push(forsta);
+    else if (utbildad && (['Yrke som kräver utbildning','Legitimation/behörighet','Kockjobb'].includes(kat) || kat.startsWith('Högskola') && p.utb==='hog')) kolla.push(forsta);
+    else kvar[kat] = forsta;
+  }
+  // Det vi inte kan avgöra själva blir en sak att kolla, inte ett hinder
+  const saknar = [...new Set(p.erf ? [] : j.mjuka || [])];
+  if (kolla.length) saknar.unshift('Kolla att din utbildning är den som krävs');
+  if (erfar.length) saknar.unshift('Kolla att din erfarenhet räcker: ' + erfar[0]);
+  const hog = Object.keys(kvar).length ? 'bort' : !saknar.length ? 'passar' : saknar.length <= 2 ? 'nastan' : 'svarare';
+  const baraKorkort = hog==='bort' && Object.keys(kvar).join()==='Körkort' && saknar.length <= 2;
+  return {hog, kvar, har, saknar, utan_korkort: baraKorkort ? (tungt ? 'tungt' : 'B') : ''};
+}
+const raknaOm = () => { for (const j of D.jobb) Object.assign(j, bedom(j, profil || INGEN_PROFIL)); };
+raknaOm();
 
 const forstaBesok = forst === null;
 forst = forst || {};
@@ -247,6 +362,8 @@ let kalla = lagra.las('kalla', 'alla');
 if (kalla !== 'alla' && !KALLOR.includes(kalla)) kalla = 'alla';
 const iKalla = j => kalla === 'alla' || (j.kalla || 'Platsbanken') === kalla;
 let foretag = null;        // visa bara ett bemanningsföretags jobb
+// Den som redan har körkort behöver inte körkortsfliken
+const synligaFlikar = () => FLIKAR.filter(f => f.id!=='korkort' || !profil || profil.kk==='nej');
 const iUrval = j => iKalla(j) && (!foretag || j.bemanning === foretag);
 
 // ---- hjälpare ----------------------------------------------------------
@@ -263,28 +380,6 @@ const IKON = {
   ner:'<path d="M6 9l6 6 6-6"/>', tel:'<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A15 15 0 014 5a1 1 0 011-1z"/>',
   ut:'<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9"/>', bock:'<path d="M5 12l5 5 9-10"/>', kryss:'<path d="M6 6l12 12M18 6L6 18"/>',
 };
-// Yrkesgrupper: första träffen vinner, rubriken används bara när yrket saknas. Ordningen spelar roll.
-const GRUPPER = [
-  ['hotell','Hotell & turism','#0b7285',/hotell|camping|aktivitetsguide|rese(säljare|förs|kons)|turist/,'<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 00-3-3h-7v6"/><circle cx="7" cy="11.500" r="1.700"/>'],
-  ['skonhet','Frisör & skönhet','#b0256f',/frisör|barber|hudterap|nagel|massör|skönhet/,'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.700L20 17M8.500 16.300L20 7"/>'],
-  ['mat','Restaurang & kök','#a63e08',/restaurang|kock|kök|servit|servering|hovmäst|pizza|bagare|barista|barchef|bartender|café|kostkons|bistro|måltid/,'<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/>'],
-  ['stad','Städ','#17629d',/städ|lokalvård|fasadreng|fönsterputs|tvätt/,'<path d="M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11zM9.500 14.500a2.500 2.500 0 002.500 2.500"/>'],
-  ['vard','Vård & omsorg','#b3263f',/\bskötare|sköterska|vård|välfärd|läkare|läkar|assistent till|personlig assist|stödassist|undersk|behandlingsass|terapeut|psykolog|tand|biomedic|optiker|ortoptist|socio|social|omsorg|familjehem|sjuk/,'<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0112 7a4.300 4.300 0 018 2.300C20 15 12 20 12 20z"/>'],
-  ['barn','Barn & skola','#7a5c00',/barn|lärar|förskol|skol|pedagog|fritidsled|cirkelled|utbildning|adjunkt|doktorand/,'<path d="M12 4L2 9l10 5 10-5zM6 11.500V16c2 2.500 10 2.500 12 0v-4.500"/>'],
-  ['traning','Träning & fritid','#2f7a1f',/tränar|träning|idrott|instruktör|\bgym|dans/,'<path d="M8 12h8M5 8v8M8 6v12M16 6v12M19 8v8M2.500 10.500v3M21.500 10.500v3"/>'],
-  ['lager','Lager & transport','#1f4fa3',/lager|truck|terminal|förare|chaufför|hamn|transport|trafikled|logisti|bud/,'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/>'],
-  ['butik','Butik & försäljning','#7a35a8',/butik|sälj|kassa|account|försälj|kundtjänst|bensinst|inköp/,'<path d="M5 8h14l1 13H4zM8.500 11V7a3.500 3.500 0 017 0v4"/>'],
-  ['bygg','Bygg & fastighet','#8a4b1d',/snickar|träarb|bygg|betong|plåtslag|tak-|målar|måleri|vvs|ventilation|elektrik|installat|fastighet|anlägg|vaktmäst|trädgård|låssmed|besiktningst.*bygg|platschef/,'<path d="M3 21l9-9M10 6l4-3 7 7-3 4-3-3-2 1-2-2 1-2z"/>'],
-  ['kontor','Kontor & IT','#4b45b2',/admin|ekonom|controller|\bhr\b|hr-|handlägg|system|databas|\bit-|support|helpdesk|recept|telefonist|registr|arkiv|utred|strateg|projektled|planer|chef|ledare|utveckl|kommunikat|redakt|konsult|frontoffice|analyt|vd\b/,'<path d="M5 5h14v10H5zM2 19h20"/>'],
-  ['industri','Industri & teknik','#48586a',/montör|operatör|produktion|industri|mekanik|tekniker|svets|maskin|process|verkstad|kvalitetsbed|livsmedel|lackerare|konstruktör|ingenjör|återvinn|automation/,'<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/><circle cx="12" cy="12" r="6.300"/>'],
-  ['ovrigt','Övrigt','#5a6670',/(?!)/,'<path d="M3 8h18v12H3zM9 8V5h6v3M3 13h18"/>'],
-];
-function grupp(j){
-  const y = (j.yrke||'').toLowerCase(), r = (j.rubrik||'').toLowerCase();
-  // En receptionist hör till hotell bara om arbetsplatsen gör det
-  if (/receptionist/.test(y) && /hotel|camp/.test(r+' '+(j.arbetsgivare||'').toLowerCase())) return GRUPPER[0];
-  return GRUPPER.find(g => g[3].test(y || r)) || GRUPPER[GRUPPER.length-1];
-}
 const ikon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IKON[n]}</svg>`;
 function lista(rubrik, rader, klass=''){
   if(!rader || !rader.length) return '';
@@ -319,17 +414,17 @@ function kort(j){
     `<li>${ikon('plats')}<span>${esc([j.ort, via].filter(Boolean).join(' · '))}</span></li>`,
   ].filter(Boolean).join('');
 
-  const hinder = Object.entries(j.hinder||{});
+  const hinder = Object.entries(j.kvar);
   const a = ansokLank(j);
   const ring = (j.kontakter||[]).map(k =>
     `<a class="dela" href="tel:${esc(k.tel.replace(/[^\d+]/g,''))}">${ikon('tel')}Ring ${esc(k.namn ? k.namn.split(' ')[0] : '')}</a>`).join('');
-  const krav = j.krav || [], mj = (j.mjuka||[]).length;
+  const krav = j.krav || [], mj = j.saknar.length;
   const sammanf = hinder.length
     ? `<span class="nejtxt">${hinder.length===1 ? 'Se vad som saknas' : `Se ${hinder.length} saker som saknas`}</span>`
     : !krav.length && !mj
       ? `<span class="oktxt">Inga uttalade krav</span>`
       : `<span>${[krav.length ? `${krav.length} krav` : '',
-         mj ? `<span class="mjtxt">${mj} du kanske saknar</span>` : ''].filter(Boolean).join(' · ')}</span>`;
+         mj ? `<span class="mjtxt">${mj} att kolla</span>` : ''].filter(Boolean).join(' · ')}</span>`;
   const oppen = oppna.has(j.id);
   return `<article class="kort ${oppen?'oppen':''}" style="--g:${gfarg}">
     <div class="huvud">
@@ -342,7 +437,8 @@ function kort(j){
     </div>
     <div class="detaljer">
     ${hinder.length ? `<div class="sek hi"><h4>Varför inte behörig</h4><ul>${hinder.map(([k,v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul></div>` : ''}
-    ${lista('Det du kanske saknar', j.mjuka, 'mj')}
+    ${lista('Kolla om du uppfyller', j.saknar, 'mj')}
+    ${lista('Krav som du uppfyller', j.har, 'ha')}
     ${lista('Krav enligt annonsen', krav.slice(0,5))}
     ${krav.length>5 ? `<details><summary>Visa ${krav.length-5} krav till</summary><ul>${krav.slice(5).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
     ${(j.merit||[]).length ? `<details><summary>Meriterande (inte krav)</summary><ul>${j.merit.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
@@ -396,6 +492,7 @@ function ritaBemanning(){
   const B = D.bemanning || [];
   listhuvud('Bemanningsföretag', 'Tips: registrera dig hos två eller tre. De ringer ofta om extrapass som aldrig annonseras.');
   $('lista').innerHTML = `<div class="lista">` + B.map(b => {
+      b.sokbara = D.jobb.filter(j => j.bemanning===b.namn && bra(j)).length;
       const siffror = b.antal
         ? `${b.antal} annons${b.antal>1?'er':''} i Halmstad${b.sokbara ? ` · <b>${b.sokbara} du kan söka</b>` : ' · ingen som passar just nu'}`
         : 'Inga annonser i Halmstad just nu, men de kan ha uppdrag ändå';
@@ -418,7 +515,7 @@ function rita(){
     ['alla', ...KALLOR].map(k =>
       `<button data-kalla="${esc(k)}" class="${k===kalla?'på':''}" aria-pressed="${k===kalla}">${k==='alla'?'Alla':esc(k)}</button>`).join('');
   const vagn = $('flikar').scrollLeft;
-  $('flikar').innerHTML = FLIKAR.map(f => {
+  $('flikar').innerHTML = synligaFlikar().map(f => {
     // Körkortsfliken räknar B-körkortsjobben, samma siffra som rutan visar
     const n = D.jobb.filter(j => f.f(j) && iUrval(j) && (f.id !== 'korkort' || j.utan_korkort === 'B')).length;
     return `<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}" ${f.id===flik?'aria-current="true"':''}>${f.namn}<span class="n ${n?'har':''}">${n}</span></button>`;
@@ -438,6 +535,8 @@ function rita(){
   let dolda = [];
   if (flik==='jobb'){ dolda = D.jobb.filter(j => bra(j) && dolt[j.id] && !sokt[j.id] && iUrval(j)); if (visaDolda) urval = urval.concat(dolda); }
   if (q) urval = urval.filter(j => (j.rubrik+' '+j.arbetsgivare+' '+j.yrke+' '+j.ort).toLowerCase().includes(q));
+  // Jobb inom det egna yrkesområdet först, i övrigt samma ordning
+  if (flik==='jobb' && profil && profil.omr.length) urval.sort((a,b) => profil.omr.includes(grupp(b)[0]) - profil.omr.includes(grupp(a)[0]));
   if (flik==='sokt') urval.sort((a,b) => (sokt[b.id]||'').localeCompare(sokt[a.id]||''));
   if (flik==='nya') urval.sort((a,b) => forst[b.id]-forst[a.id]);
 
@@ -446,7 +545,7 @@ function rita(){
     jobb: ['Jobb du kan söka', 'Du uppfyller kraven, eller nästan. Tryck på ett kort för att se dem.'],
     sommar: ['Sommarjobb och vikariat', ''],
     sokt: ['Jobb du har sökt', ''],
-    bort: ['Inte behörig', 'Kräver körkort, examen, utbildning eller liknande. Kolla gärna om något blev fel.'],
+    bort: ['Inte behörig', 'De här kräver något som du inte har enligt dina svar. Kolla gärna om något blev fel.'],
   };
   listhuvud(...texter[flik], flik==='nya' && urval.length ? '<button id="kvittera">Markera alla som sedda</button>' : '');
 
@@ -466,6 +565,8 @@ document.addEventListener('click', e => {
     if (oppna.has(id)) oppna.delete(id); else oppna.add(id);
     k.classList.toggle('oppen', oppna.has(id)); t.setAttribute('aria-expanded', oppna.has(id)); return; }
   if (t.dataset.flik){ flik = t.dataset.flik; tillListan(); rita(); return; }
+  if (t.id==='oppna-profil'){ oppnaProfil(); return; }
+  if (t.id==='hoppa-profil'){ sparaProfil(profil || INGEN_PROFIL); return; }
   if (t.dataset.kalla){ kalla = t.dataset.kalla; lagra.skriv('kalla', kalla); rita(); return; }
   if (t.dataset.foretag){ foretag = t.dataset.foretag; flik = t.dataset.mal; tillListan(); rita(); return; }
   if (t.id==='rensa-foretag'){ foretag = null; rita(); return; }
@@ -482,12 +583,58 @@ $('sok').addEventListener('input', rita);
 
 // ---- rubrik + varning om gammal data -----------------------------------
 const upp = new Date(D.uppdaterad);
-$('antal').textContent = D.jobb.filter(bra).length;
 $('uppd').textContent = `av ${D.jobb.length} annonser · uppdaterad ` +
   upp.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 if (NU - upp > 2*DAG)
   $('varning').innerHTML = `<div class="varning">Listan har inte uppdaterats sedan ${upp.toLocaleDateString('sv-SE')}. Säg till den som satt upp sidan.</div>`;
+
+// ---- profilfrågorna -----------------------------------------------------
+const PROFILTEXT = {ingen:'ingen gymnasieexamen', gym:'gymnasieexamen', yrkes:'yrkesutbildning', hog:'högskola eller yrkeshögskola'};
+function ritaProfil(){
+  const p = profil || INGEN_PROFIL, omr = GRUPPER.filter(g => p.omr.includes(g[0])).map(g => g[1]).join(', ');
+  $('profiltext').textContent = [PROFILTEXT[p.utb] + (omr ? ` (${omr})` : ''),
+    {nej:'inget körkort', B:'B-körkort', tungt:'tungt körkort'}[p.kk],
+    p.erf && 'yrkeserfarenhet', p.bil && 'bil', p.truck && 'truckkort', p.stud && 'studerar'].filter(Boolean).join(' · ');
+  $('antal').textContent = D.jobb.filter(bra).length;
+}
+$('omraden').innerHTML = GRUPPER.filter(g => g[0]!=='ovrigt').map(g =>
+  `<label style="--g:${g[2]}"><input type="checkbox" name="omr" value="${g[0]}"><span class="gi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${g[4]}</svg></span>${esc(g[1])}</label>`).join('');
+function lasForm(){
+  const f = new FormData($('profilform')), utb = f.get('utb'), medOmr = utb==='yrkes' || utb==='hog';
+  return {utb, omr: medOmr ? f.getAll('omr') : [], kk: f.get('kk'), erf: f.has('erf'), bil: f.has('bil'), truck: f.has('truck'), stud: f.has('stud')};
+}
+function formAndrad(){
+  const p = lasForm(), medOmr = p.utb==='yrkes' || p.utb==='hog', b = $('spara-profil');
+  $('omradesval').hidden = !medOmr;
+  b.disabled = !p.utb || !p.kk || medOmr && !p.omr.length;
+  b.textContent = !p.utb ? 'Välj din utbildning' : medOmr && !p.omr.length ? 'Välj område' : !p.kk ? 'Välj körkort'
+    : `Visa ${D.jobb.filter(j => bra(bedom(j, p))).length} jobb`;
+}
+function oppnaProfil(){
+  const f = $('profilform'); f.reset();
+  if (profil){
+    f.elements.utb.value = profil.utb; f.elements.kk.value = profil.kk;
+    for (const n of ['erf','bil','truck','stud']) f.elements[n].checked = profil[n];
+    for (const c of f.querySelectorAll('[name=omr]')) c.checked = profil.omr.includes(c.value);
+  }
+  $('hoppa-profil').textContent = profil ? 'Avbryt' : 'Hoppa över';
+  formAndrad(); $('profil').showModal(); $('profil-rubrik').focus(); $('profil').scrollTop = 0;
+}
+function sparaProfil(p){
+  const forsta = !profil, samma = JSON.stringify(p) === JSON.stringify(profil);
+  profil = p; lagra.skriv('profil', p);
+  if ($('profil').open) $('profil').close();
+  if (samma) return;
+  raknaOm(); ritaProfil();
+  if (!forsta || flik==='nya' && !D.jobb.some(arNy) || !synligaFlikar().some(f => f.id===flik)) flik = 'jobb';
+  rita();
+}
+$('profilform').addEventListener('change', formAndrad);
+$('profilform').addEventListener('submit', e => { e.preventDefault(); if (!$('spara-profil').disabled) sparaProfil(lasForm()); });
+
+ritaProfil();
 rita();
+if (!profil && $('profil').showModal) oppnaProfil();
 </script>
 </body>
 </html>
