@@ -48,13 +48,6 @@ def test_kalla_nere_raknas_inte_som_borta():
     assert "borta" not in hitta(l, "v")
 
 
-def test_halverad_kalla_sparras():
-    alla = [p(str(i), f"Jobb {chr(97 + i)}") for i in range(24)]
-    l = logg.uppdatera([], alla, "2026-01-01", BADA)
-    l = logg.uppdatera(l, alla[:5], "2026-01-02", BADA)
-    assert not any("borta" in r for r in l)
-
-
 def test_forlangd_ansokningstid():
     l = logg.uppdatera([], [p("1", sista="2026-01-10")], "2026-01-01", BADA)
     l = logg.uppdatera(l, [p("1", sista="2026-01-20")], "2026-01-09", BADA)

@@ -327,3 +327,52 @@ def test_utbildningsyrken_ar_bort(rubrik, text):
 @pytest.mark.parametrize("rubrik", ["Skötare", "Barnskötare", "Fastighetsskötare", "Vårdbiträde"])
 def test_skotare_ar_inte_skoterska(rubrik):
     assert jobbsok.analysera(annons(rubrik, "Varmt välkommen."))["hog"] == "passar"
+
+
+# --- Genomgången 2026-12-29 ----------------------------------------------
+
+@pytest.mark.parametrize("rad, hinder", [
+    ("B-körkort är ett krav", "Körkort"), ("Krav: B-körkort", "Körkort"), ("Du har B-körkort", "Körkort"),
+    ("Truckkort är ett krav", "Certifikat/yrkesbevis"),
+    ("Du har en annan huvudsaklig sysselsättning på minst 50%", "Kräver studier eller annat jobb"),
+    ("Studera minst 50 % eller vara pensionär", "Kräver studier eller annat jobb"),
+])
+def test_korta_kravrader_utan_punkt_ar_inte_rubriker(rad, hinder):
+    assert list(jobbsok.analysera(annons("Lagerarbetare", rad))["hinder"]) == [hinder]
+
+
+@pytest.mark.parametrize("text", [
+    "Vi söker dig som...\n• har erfarenhet från handel", "För rollen krävs:\nGod erfarenhet av CNC",
+    "Extrajobbet passar perfekt för dig som:\nHar erfarenhet av att ha passat barn",
+])
+def test_erfarenhet_under_kravrubrik_syns(text):
+    assert jobbsok.analysera(annons("Butikssäljare", text))["hog"] == "nastan"
+
+
+@pytest.mark.parametrize("text", [
+    "Vi är ett företag med över 20 års erfarenhet av att matcha kompetens.",
+    "Då krävs det inte att du har flera års erfarenhet.",
+    "Den som vill går över till takmålning, med utbildning och certifikat från oss.",
+    "Du behöver genomgå en säkerhetsprövning innan du börjar.",
+    "Sysselsättningsgrad: 40 %",
+    "Passar dig som studerar eller har en annan sysselsättning.",
+    "🚀 Vad får du?\nErfarenhet av ledarskap (perfekt för CV:t!)",
+])
+def test_det_som_inte_ar_krav_stoppar_ingen(text):
+    assert jobbsok.analysera(annons("Lagerarbetare", text))["hog"] == "passar"
+
+
+def test_utan_yrkesbevis_ar_inte_utbildningsyrke():
+    a = annons("Montör", "", occupation={"label": "Snickare, utan yrkesbevis"})
+    assert jobbsok.analysera(a)["hog"] == "passar"
+
+
+def test_flera_orter_visar_halmstad():
+    a = annons("Säljare", "", workplace_address={"municipality": "Borlänge"},
+               workplace_addresses=[{"municipality": "Borlänge"}, {"municipality": "Halmstad"}, {"municipality": "Falun"}])
+    j = jobbsok.analysera(a)
+    assert (j["ort"], j["fler_orter"]) == ("Halmstad", 2)
+
+
+def test_vd_ar_bort():
+    assert jobbsok.analysera(annons("VD till X", "Säkerhetsprövning görs."))["hog"] == "bort"

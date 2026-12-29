@@ -29,6 +29,8 @@ import sys
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 API = "https://jobsearch.api.jobtechdev.se/search"
 HAR = Path(__file__).resolve().parent
@@ -50,7 +52,7 @@ RUBRIK_BORT = re.compile(
     r"restaurangchef|handläggare|optiker|audionom|dietist|logoped|"
     r"socialsekreterare|sjuksköterske|snickare|plåtslagare|takläggare|svetsare|"
     r"konstruktör|redovisningsekonom|\bHR-|frisör|barberare|hudterapeut|"
-    r"mekaniker|elektriker|produktionsledare|utbildare\b|transportledare",
+    r"mekaniker|elektriker|produktionsledare|utbildare\b|transportledare|\bVD\b|verkställande direktör|arkivarie|bibliotekarie",
     re.I,
 )
 
@@ -88,7 +90,7 @@ HINDER = [
     ("Certifikat/yrkesbevis", re.compile(
         r"\bYKB\b|yrkeskompetensbevis|truckkort|truckbehörighet|"
         r"certifikat|certifiering|heta arbeten|\bADR\b|svetsbehörighet|"
-        r"elbehörighet|auktorisation|säkerhetsprövning|förarintyg|kustskepparintyg|nautisk kompetens", re.I)),
+        r"elbehörighet|auktorisation|förarintyg|kustskepparintyg|nautisk kompetens", re.I)),
     ("Flera års erfarenhet", re.compile(
         # "minst 2 år" räknas bara när det gäller erfarenhet ("minst 18 år" = ålder)
         r"minst\s+(\d+|ett|två|tre|fyra|fem|ett par)\s+års?\b(?=[^.]*(erfaren|anställ|arbetat|yrkesvana|som\s))|flera\s+års?\s+erfarenhet|några\s+års?\s+erfarenhet|flerårig|"
@@ -96,6 +98,9 @@ HINDER = [
         r"(erfarenhet|yrkeserfarenhet|arbetslivserfarenhet)|"
         r"several years|\d+\+?\s*years", re.I)),
     ("Egen bil", re.compile(r"tillgång till (egen )?bil|egen bil", re.I)),
+    ("Kräver studier eller annat jobb", re.compile(
+        r"annan\s+(huvudsaklig\s+)?(huvud)?sysselsättning\s+(på|om)\s+(minst\s+)?\d+|"
+        r"söker dig som har en annan huvudsaklig sysselsättning|studera\s+minst\s+\d+\s*%", re.I)),
     ("Kräver att man studerar", re.compile(r"studerar\s+(?:minst\s+)?\d+\s*%|söker dig som studerar till", re.I)),
 ]
 
@@ -112,6 +117,8 @@ EJ_KRAV = re.compile(
     r"inte krav|fördel|ett plus|är plus|bonus|är bra om|uppskattas|"
     r"vi utbildar|utbildning (ges|ingår|tillhandahålls|erbjuds)|"
     r"får (du )?(gå|ta) (en )?utbildning|vi bekostar|ingen (tidigare )?erfarenhet|"
+    r"kräv(s|er) (det |vi )?(inte|ingen|inga)\b|behöver (du )?(inte|ingen|inga)\b|behövs (inte|ingen|inga)\b|"
+    r"(certifikat|certifiering)\w* från oss|vi erbjuder|"
     r"oavsett om|nice to have|preferred|is a plus|advantage|"
     r"dela med (dig|sig) av|din erfarenhet|dina erfarenheter|bygga .*erfarenhet|"
     r"få erfarenhet|värdefull erfarenhet", re.I)
@@ -120,12 +127,17 @@ EJ_KRAV = re.compile(
 RUBRIK_MERIT = re.compile(r"meriterande|önskvärt|plus om|bonus|nice to have", re.I)
 RUBRIK_KRAV = re.compile(
     r"krav|kvalifikation|vi söker dig|du har|om dig|din profil|vem är du|"
+    r"krävs|vem söker vi|vi letar efter|passar (perfekt |bra )?(för )?dig som|"
     r"förutsättningar|vi tror att du|du som söker|du behöver|requirements|"
     r"qualifications|who you are|we are looking for", re.I)
 RUBRIK_ANNAT = re.compile(
-    r"^(om (oss|företaget|tjänsten|jobbet|arbetet)|arbetsuppgifter|vi erbjuder|"
-    r"ansökan|övrigt|om arbetsplatsen|dina arbetsuppgifter|what we offer)",
+    r"^(om (oss|företaget|tjänsten|jobbet|arbetet)|arbetsuppgifter|(detta |det här |vad )?(vi )?erbjud(er|s)|"
+    r"(vad|det här) får du|förmåner|vi tror på|praktisk info|därför|ansökan|övrigt|om arbetsplatsen|dina arbetsuppgifter|what we offer)",
     re.I)
+
+# Företaget berättar om sig själv ("med över 20 års erfarenhet av att matcha ...")
+OM_FORETAGET = re.compile(r"\b(vi|vår|vårt|våra|oss|företag\w*|bolag\w*|koncern\w*)\b", re.I)
+TILL_DIG = re.compile(r"\b(du|dig|din|ditt|dina|you|your|krav|krävs|söker)\b", re.I)
 
 KRAVSIGNAL = re.compile(
     r"\bkrav\b|krävs|ett krav|måste|förutsätter|behöver du|du behöver|"
@@ -220,10 +232,18 @@ SOMMAR = re.compile(r"sommar|semestervikari|säsong|summer|juni|juli", re.I)
 
 
 # ------------------------------------------------------------- hämtning ---
+def anslutning() -> requests.Session:
+    """Försöker igen med ökande paus när en server är upptagen eller nere en stund."""
+    s = requests.Session()
+    s.mount("https://", HTTPAdapter(max_retries=Retry(
+        total=4, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504))))
+    return s
+
+
 def hamta(kommunkoder: list[str]) -> list[dict]:
-    annonser, offset = [], 0
+    annonser, offset, natet = {}, 0, anslutning()
     while True:
-        r = requests.get(
+        r = natet.get(
             API,
             params={"municipality": kommunkoder, "limit": 100, "offset": offset},
             headers={"accept": "application/json"},
@@ -231,10 +251,10 @@ def hamta(kommunkoder: list[str]) -> list[dict]:
         )
         r.raise_for_status()
         d = r.json()
-        annonser += d["hits"]
+        annonser |= {a["id"]: a for a in d["hits"]}   # samma annons kan komma på två sidor
         offset += 100
         if offset >= min(d["total"]["value"], 2000) or not d["hits"]:
-            return annonser
+            return list(annonser.values())
 
 
 # Halmstads kommun annonserar i Varbi. Det mesta går även till Platsbanken,
@@ -272,8 +292,18 @@ def hamta_kommunen(redan: set[str]) -> list[dict]:
     till samma form som JobTech-annonserna så att samma kravfilter används."""
     import time
 
-    lista = requests.get(f"{VARBI}/se/", headers=UA, timeout=30)
+    natet = anslutning()
+
+    def las(url: str) -> str:
+        time.sleep(1)
+        r = natet.get(url, headers=UA, timeout=30)
+        r.raise_for_status()   # en felsida får aldrig bli en annons "utan krav"
+        return r.text
+
+    lista = natet.get(f"{VARBI}/se/", headers=UA, timeout=30)
     lista.raise_for_status()
+    if not re.search(r"pos-title.*?jobID:\d+", lista.text, re.S):
+        raise ValueError("hittar inga annonser i listan, sidan kan ha byggts om")
     ut = []
     for rad in re.findall(r"<tr>(.*?)</tr>", lista.text, re.S):
         m = re.search(r'pos-title.*?href="([^"]*jobID:(\d+)/?)"[^>]*>(.*?)</a>', rad, re.S)
@@ -286,9 +316,10 @@ def hamta_kommunen(redan: set[str]) -> list[dict]:
         ort, enhet, sista = cell("pos-town"), cell("pos-subcompany"), cell("pos-ends")
         if ort and "halmstad" not in ort.lower():
             continue
-        time.sleep(1)
-        sida = requests.get(url, headers=UA, timeout=30).text
+        sida = las(url)
         text = annonstext(sida)
+        if not text:
+            raise ValueError(f"hittar ingen annonstext på {url}, sidan kan ha byggts om")
         ansok = re.search(rf'href="({re.escape(VARBI)}/se/apply/[^"]+)"', sida)
         ut.append({
             "id": f"varbi-{jid}",
@@ -306,12 +337,11 @@ def hamta_kommunen(redan: set[str]) -> list[dict]:
         url, jid, titel = m.group(1), m.group(2), html.unescape(m.group(3).strip())
         if jid in redan:
             continue
-        time.sleep(1)
         ut.append({
             "id": f"varbi-spont-{jid}",
             "_kalla": "Kommunen",
             "headline": titel,
-            "description": {"text": annonstext(requests.get(url, headers=UA, timeout=30).text)},
+            "description": {"text": annonstext(las(url))},
             "employer": {"name": "Halmstads kommun"},
             "workplace_address": {"municipality": "Halmstad"},
             "webpage_url": url,
@@ -342,7 +372,20 @@ def rader(text: str) -> list[str]:
 
 
 def ar_rubrik(rad: str) -> bool:
-    return len(rad) < 60 and (rad.endswith(":") or not re.search(r"[.!?]$", rad))
+    return len(rad) < 60 and (rad.endswith((":", "...", "…")) or not re.search(r"[.!?]$", rad))
+
+
+def ar_kravrad(rad: str) -> bool:
+    """Korta rader utan punkt ("B-körkort är ett krav") ser ut som rubriker men är själva kravet."""
+    return not rad.endswith(":") and bool(ERFARENHET.search(rad) or any(m.search(rad) for _, m in HINDER))
+
+
+def webblank(url: str | None) -> str:
+    """Bara riktiga webbadresser släpps ut på sidan (aldrig javascript: och liknande)."""
+    url = (url or "").strip()
+    if re.match(r"www\.[^\s]+$", url, re.I):
+        url = "https://" + url
+    return url if re.match(r"https?://[^\s]+$", url, re.I) else ""
 
 
 def analysera(a: dict) -> dict:
@@ -380,7 +423,8 @@ def analysera(a: dict) -> dict:
     # 2) Fritexten, rad för rad med koll på om vi är i krav- eller merit-del
     lage = "okänt"
     for rad in rader((a.get("description") or {}).get("text", "")):
-        if ar_rubrik(rad):
+        if ar_rubrik(rad) and not ar_kravrad(rad):
+            rad = re.sub(r"^[^\wåäöÅÄÖ]+", "", rad)   # rubriker inleds ibland med en symbol
             if RUBRIK_MERIT.search(rad):
                 lage = "merit"
                 continue
@@ -406,6 +450,8 @@ def analysera(a: dict) -> dict:
         traff = False
         for kat, mon in HINDER:
             if mon.search(rad):
+                if kat == "Flera års erfarenhet" and OM_FORETAGET.search(rad) and not TILL_DIG.search(rad):
+                    continue
                 # "eller motsvarande erfarenhet" gör utbildningskrav mjukt
                 if kat.startswith("Högskola") and re.search(r"motsvarande", rad, re.I):
                     mjuka.append(rad)
@@ -424,8 +470,10 @@ def analysera(a: dict) -> dict:
 
     rubrik = a.get("headline") or ""
     yrke = (a.get("occupation") or {}).get("label") or ""
-    text = f"{rubrik} {(a.get('description') or {}).get('text', '')}"
-    if m := (RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(yrke)):
+    brodtext = (a.get("description") or {}).get("text") or ""
+    text = f"{rubrik} {brodtext}"
+    # "Snickare, utan yrkesbevis" är Platsbankens namn på jobb utan utbildningskrav
+    if RUBRIK_BORT.search(rubrik) or RUBRIK_BORT.search(re.sub(r"[^/]*, utan yrkesbevis", "", yrke)):
         lagg_hinder("Yrke som kräver utbildning", f"{rubrik} ({yrke})")
     if KOCK.search(rubrik) or KOCK.search(yrke) or KOCK_SOKER.search(text):
         lagg_hinder("Kockjobb", "Kräver kockutbildning eller erfarenhet som kock")
@@ -440,7 +488,7 @@ def analysera(a: dict) -> dict:
     # Körkort-fliken: skulle jobbet gå att söka om körkortet var det enda som saknades?
     klasser = {x["label"].upper() for x in a.get("driving_license") or []}
     # Klassen kan stå i rubriken ("CE chaufför") eller var som helst i texten
-    hela = " ".join([rubrik, (a.get("description") or {}).get("text", "")] + korkort_rader)
+    hela = " ".join([rubrik, brodtext] + korkort_rader)
     klasser |= {(m.group(1) or m.group(2) or "").upper() for m in KORKORTSKLASS.finditer(hela)}
     if re.search(r"\b(C|CE|C1|D)[- ]?(chaufför|förare|behörighet)", rubrik, re.I):
         klasser.add("C")
@@ -449,6 +497,12 @@ def analysera(a: dict) -> dict:
     utan_korkort = ""
     if "Körkort" in hinder and hog_av({k: v for k, v in hinder.items() if k != "Körkort"}) in ("passar", "nastan"):
         utan_korkort = "tungt" if tungt else "B"
+
+    # En annons kan gälla flera orter; då är det Halmstad som är intressant här
+    orter = list(dict.fromkeys(o["municipality"] for o in a.get("workplace_addresses") or [] if o.get("municipality")))
+    ort = (a.get("workplace_address") or {}).get("municipality") or ""
+    if ort not in KOMMUNER:
+        ort = next((o for o in orter if o in KOMMUNER), ort)
 
     dur = ((a.get("duration") or {}).get("label") or "")
     ad = a.get("application_details") or {}
@@ -462,14 +516,15 @@ def analysera(a: dict) -> dict:
         "kalla": a.get("_kalla", "Platsbanken"),
         "rubrik": rubrik,
         "arbetsgivare": (a.get("employer") or {}).get("name") or "",
-        "ort": ((a.get("workplace_address") or {}).get("municipality") or ""),
+        "ort": ort,
+        "fler_orter": len([o for o in orter if o != ort]),
         "yrke": ((a.get("occupation") or {}).get("label") or ""),
         "grupp": yrkesgrupp(yrke, rubrik, (a.get("employer") or {}).get("name") or ""),
         "omfattning": ((a.get("working_hours_type") or {}).get("label") or ""),
         "varaktighet": dur,
         "sista": (a.get("application_deadline") or "")[:10],
-        "url": a.get("webpage_url") or "",
-        "ansok_url": ad.get("url") or "",
+        "url": webblank(a.get("webpage_url")),
+        "ansok_url": webblank(ad.get("url")),
         "ansok_mail": ad.get("email") or "",
         "referens": ad.get("reference") or "",
         "ansok_info": (ad.get("information") or ad.get("other") or "")[:300],
@@ -489,7 +544,44 @@ def analysera(a: dict) -> dict:
 
 
 # ------------------------------------------------------------- sidan ------
-def skriv_sida(jobb: list[dict], utmapp: Path, orter: str) -> None:
+def forra_sidan(utmapp: Path) -> dict:
+    """Datan i den sida som ligger ute nu, eller {} om det inte finns någon."""
+    try:
+        t = (utmapp / "index.html").read_text(encoding="utf-8")
+        return json.JSONDecoder().raw_decode(t, t.index("const D = ") + 10)[0]
+    except (OSError, ValueError):
+        return {}
+
+
+def alder(tid: str | None) -> dt.timedelta:
+    try:
+        return dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(tid or "")
+    except (ValueError, TypeError):
+        return dt.timedelta(days=999)
+
+
+def rimligt(antal: int, forra: dict) -> bool:
+    """Falskt om Platsbanken plötsligt ger mindre än hälften så många annonser som sist:
+    då är det troligare ett fel, och den gamla sidan får ligga kvar i högst två dygn."""
+    fore = sum(j.get("kalla") == "Platsbanken" for j in forra.get("jobb", []))
+    return antal > 0 and (antal >= fore / 2 or alder(forra.get("uppdaterad")) > dt.timedelta(days=2))
+
+
+def analysera_alla(annonser: list[dict]) -> list[dict]:
+    """En trasig annons hoppas över. Är många trasiga har formatet ändrats, och då avbryter vi."""
+    jobb, fel = [], 0
+    for a in annonser:
+        try:
+            jobb.append(analysera(a))
+        except Exception as e:  # noqa: BLE001
+            fel += 1
+            print(f"::warning::Annons {a.get('id')} kunde inte läsas: {e!r}")
+    if fel > max(3, len(annonser) // 20):
+        raise SystemExit(f"{fel} av {len(annonser)} annonser gick inte att läsa, sidan lämnas orörd")
+    return jobb
+
+
+def skriv_sida(jobb: list[dict], utmapp: Path, orter: str, kommunen_last: str = "") -> None:
     """Fyller i mall.html med annonserna. Allt personligt (sett/sökt) sparas
     sedan i telefonens webbläsare — repot innehåller bara offentliga annonser."""
     ordning = {"passar": 0, "nastan": 1, "svarare": 2, "bort": 3}
@@ -504,13 +596,16 @@ def skriv_sida(jobb: list[dict], utmapp: Path, orter: str) -> None:
     bemanning.sort(key=lambda b: (-b["sokbara"], -b["antal"]))
     data = {
         "uppdaterad": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+        "kommunen_last": kommunen_last,
         "orter": orter,
         "jobb": jobb,
         "bemanning": bemanning,
     }
-    # </ i JSON får inte avsluta script-taggen
-    js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    # Annonstext får aldrig kunna avsluta eller öppna en tagg i sidan
+    js = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     mall = (HAR / "mall.html").read_text(encoding="utf-8")
+    if mall.count("/*DATA*/null") != 1:
+        raise SystemExit("mall.html saknar platsen för annonserna, sidan lämnas orörd")
     utmapp.mkdir(parents=True, exist_ok=True)
     (utmapp / "index.html").write_text(
         mall.replace("/*DATA*/null", js).replace("{{ORTER}}", html.escape(orter)),
@@ -530,21 +625,29 @@ def main() -> None:
 
     kommuner = dict(KOMMUNER, **(GRANNAR if arg.grannar else {}))
     sys.stdout.reconfigure(encoding="utf-8")
+    ut = Path(arg.ut)
+    forra = forra_sidan(ut)
     annonser = hamta(list(kommuner.values()))
+    if not rimligt(len(annonser), forra):
+        raise SystemExit(f"Platsbanken gav bara {len(annonser)} annonser, sidan lämnas orörd")
     kallor_ok = {"Platsbanken"}
+    kommunen_last, sparade = forra.get("kommunen_last") or "", []
     # Kommunens egna annonser — får aldrig fälla hela körningen
     try:
         redan = set().union(*(varbi_id(a) for a in annonser))
         kommunen = hamta_kommunen(redan)
         print(f"Kommunen (Varbi): {len(kommunen)} annonser som saknas i Platsbanken")
         annonser += kommunen
-        if kommunen:   # noll annonser betyder troligen att sidan byggts om
-            kallor_ok.add("Kommunen")
+        kallor_ok.add("Kommunen")
+        kommunen_last = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     except Exception as e:  # noqa: BLE001
-        print(f"VARNING: kunde inte läsa kommunens jobbsida ({e}) — kör vidare utan den")
-    jobb = [analysera(a) for a in annonser]
-    ut = Path(arg.ut)
-    skriv_sida(jobb, ut, " + ".join(kommuner))
+        print(f"::warning::Kunde inte läsa kommunens jobbsida: {e}")
+        # Behåll de senast lästa i högst tre dygn
+        if alder(kommunen_last) < dt.timedelta(days=3):
+            sparade = [j for j in forra.get("jobb", []) if j.get("kalla") == "Kommunen"]
+            print(f"Behåller {len(sparade)} annonser från förra läsningen")
+    jobb = analysera_alla(annonser) + sparade
+    skriv_sida(jobb, ut, " + ".join(kommuner), kommunen_last)
 
     raknat = {h: sum(j["hog"] == h for j in jobb) for h in ("passar", "nastan", "svarare", "bort")}
     print(f"{len(jobb)} annonser -> passar {raknat['passar']}, nästan {raknat['nastan']}, "

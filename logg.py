@@ -95,12 +95,6 @@ def uppdatera(gamla: list[dict], nu: list[dict], datum: str, kallor_ok: set[str]
     logg = {p["id"]: dict(p) for p in gamla}
     idn = {p["id"] for p in nu}
 
-    # Säkerhetsspärr: halveras en källa på en gång är det troligare ett fel än verkligheten
-    for k in list(kallor_ok):
-        aktiva = sum(p["kalla"] == k and "borta" not in p for p in logg.values())
-        if aktiva >= 20 and sum(p["kalla"] == k for p in nu) < aktiva / 2:
-            print(f"VARNING: {k} gav ovanligt få annonser, inga markeras som borttagna")
-            kallor_ok = kallor_ok - {k}
     # Borttagna först, så att en tjänst som läggs ut på nytt samma dag känns igen
     for p in logg.values():
         if p["id"] not in idn and "borta" not in p and p["kalla"] in kallor_ok:

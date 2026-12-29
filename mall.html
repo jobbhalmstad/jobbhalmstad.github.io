@@ -305,6 +305,10 @@ let forst = lagra.las('forst', null);      // id -> när annonsen syntes första
 let kvitt = lagra.las('kvitt', 0);         // allt äldre än detta räknas som sett
 const sokt  = lagra.las('sokt', {});       // id -> datum
 const dolt  = lagra.las('dolt', {});       // id -> 1
+const soktinfo = lagra.las('soktinfo', {}); // id -> det man sökt, så att det finns kvar när annonsen tas bort
+const lokaltDatum = d => d.toLocaleDateString('sv-SE');   // ÅÅÅÅ-MM-DD i lokal tid
+// Annonser vars sista dag har passerat visas inte, även om listan inte hunnit uppdateras
+D.jobb = D.jobb.filter(j => !j.sista || j.sista >= lokaltDatum(new Date(NU)) || sokt[j.id]);
 
 // Yrkesgruppernas utseende. Vilken grupp ett jobb hör till avgörs i jobbsok.py (YRKESGRUPPER).
 const GRUPPER = [
@@ -339,7 +343,7 @@ function bedom(j, p){
     if (kat==='Körkort' && (p.kk==='tungt' || p.kk==='B' && !tungt)) har.push('Körkort');
     else if (kat==='Egen bil' && p.bil) har.push('Tillgång till bil');
     else if (kat==='Gymnasieexamen' && p.utb!=='ingen') har.push('Gymnasieexamen');
-    else if (kat==='Kräver att man studerar' && p.stud) kolla.push(forsta);
+    else if ((kat==='Kräver att man studerar' || kat==='Kräver studier eller annat jobb') && p.stud) kolla.push(forsta);
     else if (kat==='Certifikat/yrkesbevis' && p.truck && rader.every(r => /truck/i.test(r) && !/YKB|yrkeskompetens|\bADR\b|heta arbeten|svets/i.test(r))) har.push('Truckkort');
     else if ((kat==='Flera års erfarenhet' || kat==='Erfarenhet är ett krav') && p.erf) erfar.push(forsta);
     else if (utbildad && (['Yrke som kräver utbildning','Legitimation/behörighet','Kockjobb'].includes(kat) || kat.startsWith('Högskola') && p.utb==='hog')) kolla.push(forsta);
@@ -360,9 +364,13 @@ const forstaBesok = forst === null;
 forst = forst || {};
 const finns = new Set(D.jobb.map(j => j.id));
 for (const j of D.jobb) if (!(j.id in forst)) forst[j.id] = NU;
-for (const id of Object.keys(forst)) if (!finns.has(id)) delete forst[id];
+// Glöm inte direkt: försvinner en annons en stund ska den inte bli "ny" igen
+for (const id of Object.keys(forst)) if (!finns.has(id) && NU - forst[id] > 120*DAG) delete forst[id];
 if (forstaBesok) kvitt = NU;               // första gången: inget är "nytt", allt är bara jobb
 lagra.skriv('forst', forst); lagra.skriv('kvitt', kvitt);
+const minnsSokt = j => { soktinfo[j.id] = {rubrik:j.rubrik, arbetsgivare:j.arbetsgivare, ort:j.ort}; lagra.skriv('soktinfo', soktinfo); };
+for (const j of D.jobb) if (sokt[j.id] && !soktinfo[j.id]) minnsSokt(j);
+const soktaBorta = () => Object.keys(sokt).filter(id => !finns.has(id) && soktinfo[id]).sort((a,b) => sokt[b].localeCompare(sokt[a]));
 
 // ---- urval -------------------------------------------------------------
 const bra = j => j.hog === 'passar' || j.hog === 'nastan';
@@ -390,7 +398,6 @@ const iUrval = j => iKalla(j) && (!foretag || j.bemanning === foretag);
 
 // ---- hjälpare ----------------------------------------------------------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const lokaltDatum = d => d.toLocaleDateString('sv-SE');   // ÅÅÅÅ-MM-DD i lokal tid
 // Hela kalenderdagar: 0 = sista dagen är i dag
 function dagarKvar(d){ return d ? Math.round((new Date(d+'T12:00:00') - new Date(lokaltDatum(new Date(NU))+'T12:00:00'))/DAG) : null; }
 const minDatum = d => new Date(d+'T12:00:00').toLocaleDateString('sv-SE',{day:'numeric',month:'short'}).replace('.','');
@@ -443,7 +450,7 @@ function kort(j){
   // Visa det man sorterar på även när kortet är ihopfällt
   const extra = sortering==='foretag' ? j.arbetsgivare : sortering==='nyast' && j.publicerad ? 'Publicerad '+minDatum(j.publicerad) : '';
   const fakta = [
-    ['Plats', j.ort], ['Annonsen finns på', j.kalla==='Kommunen' ? 'Kommunens jobbsida' : 'Platsbanken'],
+    ['Plats', j.ort + (j.fler_orter ? ` och ${j.fler_orter} ${j.fler_orter>1 ? 'andra orter' : 'annan ort'}` : '')], ['Annonsen finns på', j.kalla==='Kommunen' ? 'Kommunens jobbsida' : 'Platsbanken'],
     ['Publicerad', j.publicerad && kortDatum(j.publicerad)],
   ].filter(f => f[1]).map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join('');
 
@@ -576,7 +583,7 @@ function rita(){
   const vagn = $('flikar').scrollLeft;
   $('flikar').innerHTML = synligaFlikar().map(f => {
     // Körkortsfliken räknar B-körkortsjobben, samma siffra som rutan visar
-    const n = D.jobb.filter(j => f.f(j) && iUrval(j) && (f.id !== 'korkort' || j.utan_korkort === 'B')).length;
+    const n = D.jobb.filter(j => f.f(j) && iUrval(j) && (f.id !== 'korkort' || j.utan_korkort === 'B')).length + (f.id === 'sokt' ? soktaBorta().length : 0);
     return `${f.id==='bort' ? '<i></i>' : ''}<button data-flik="${f.id}" class="${f.id===flik?'på':''} ${f.id}" ${f.id===flik?'aria-current="true"':''}>${ikon(f.id)}${f.namn}<span class="n ${n?'har':''}">${n}</span></button>`;
   }).join('');
 
@@ -607,7 +614,12 @@ function rita(){
   listhuvud(...texter[flik], flik==='nya' && urval.length ? '<button id="kvittera">Markera alla som sedda</button>' : '');
   if (urval.length > 1) $('info').insertAdjacentHTML('beforeend', sortval());
 
-  $('lista').innerHTML = urval.length ? kortlista(urval) :
+  // Sökta jobb vars annons är borttagen
+  const borta = flik==='sokt' ? soktaBorta().filter(id => !q || (soktinfo[id].rubrik+' '+soktinfo[id].arbetsgivare).toLowerCase().includes(q)) : [];
+  const bortaHtml = !borta.length ? '' : `<h3 class="under-rubrik">Annonsen är borttagen<small>${borta.length}</small></h3><div class="lista">` + borta.map(id =>
+    `<div class="bm-kort"><h3>${esc(soktinfo[id].rubrik)}</h3><p>${esc(soktinfo[id].arbetsgivare)}</p><p class="siffror">Du sökte ${esc(kortDatum(sokt[id]))}</p>
+      <div class="knappar"><button data-sokt="${esc(id)}">Ta bort från listan</button></div></div>`).join('') + '</div>';
+  $('lista').innerHTML = urval.length || borta.length ? (urval.length ? kortlista(urval) : '') + bortaHtml :
     `<div class="tom">${flik==='nya' ? 'Inga nya jobb sedan sist. Titta under <b>Kan sökas</b>.' : q ? 'Inget matchar sökningen.' : 'Här är det tomt just nu.'}</div>`;
   if (flik==='jobb' && dolda.length)
     $('lista').insertAdjacentHTML('beforeend', `<div class="dold-rad"><button id="dolda">${visaDolda?'Göm':'Visa'} ${dolda.length} dolda</button></div>`);
@@ -629,7 +641,9 @@ document.addEventListener('click', e => {
   if (t.dataset.foretag){ foretag = t.dataset.foretag; flik = t.dataset.mal; tillListan(); rita(); return; }
   if (t.id==='rensa-foretag'){ foretag = null; rita(); return; }
   if (t.dataset.sokt){ const id=t.dataset.sokt;
-    if (sokt[id]) delete sokt[id]; else sokt[id] = lokaltDatum(new Date());
+    const j = D.jobb.find(x => x.id===id);
+    if (sokt[id]){ delete sokt[id]; delete soktinfo[id]; lagra.skriv('soktinfo', soktinfo); }
+    else { sokt[id] = lokaltDatum(new Date()); if (j) minnsSokt(j); }
     lagra.skriv('sokt', sokt); rita(); return; }
   if (t.dataset.dolj){ const id=t.dataset.dolj;
     if (dolt[id]) delete dolt[id]; else dolt[id]=1;
@@ -648,7 +662,7 @@ const upp = new Date(D.uppdaterad);
 $('uppd').textContent = `av ${D.jobb.length} annonser · uppdaterad ` +
   upp.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 if (NU - upp > 2*DAG)
-  $('varning').innerHTML = `<div class="varning">Listan har inte uppdaterats sedan ${upp.toLocaleDateString('sv-SE')}. Säg till den som satt upp sidan.</div>`;
+  $('varning').innerHTML = `<div class="varning">Listan har inte uppdaterats sedan ${upp.toLocaleDateString('sv-SE')}. Kolla <a href="https://arbetsformedlingen.se/platsbanken/">Platsbanken</a> så länge.</div>`;
 
 // ---- profilfrågorna -----------------------------------------------------
 const PROFILTEXT = {ingen:'ingen gymnasieexamen', gym:'gymnasieexamen', yrkes:'yrkesutbildning', hog:'högskola eller yrkeshögskola'};
@@ -693,6 +707,11 @@ function sparaProfil(p){
 }
 $('profilform').addEventListener('change', formAndrad);
 $('profilform').addEventListener('submit', e => { e.preventDefault(); if (!$('spara-profil').disabled) sparaProfil(lasForm()); });
+
+// En app som legat i bakgrunden i över en timme hämtar den senaste listan när den öppnas igen
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState==='visible' && Date.now() - NU > 36e5 && navigator.onLine && !$('profil').open) location.reload();
+});
 
 ritaProfil();
 rita();
